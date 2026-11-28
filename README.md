@@ -1,3 +1,9 @@
+# BIOFIT DASH — V6.6 validada; continuación y calibración
+
+Leer [RELEVO_PROYECTO.md](docs/RELEVO_PROYECTO.md) y [PLAN_VALIDACION_SENSORES.md](docs/PLAN_VALIDACION_SENSORES.md). Prioridad actual: pulir DASH y preparar validación física BMD/GFA. Runner existe independientemente. FW231 izquierdo reportado; versión BLE y ambos montajes pendientes de confirmar. Las notas siguientes son históricas.
+
+---
+
 # BIOFIT DASH — V6.6 estable de trabajo (Unity y APK aprobadas)
 
 **27/11/2026:** el usuario confirma que la APK V6.6 funciona correctamente y la da por validada. Main consolidada y sincronizada en su PC a `154311691c4aae0af39aae25ecf7f7e24f329d49`; CI 5/5. Repositorio oficial [BIOFIT-DASH](https://github.com/LucianoRodriguezUrquiza/BIOFIT-DASH). **Para una nueva conversación: leer primero [RELEVO_PROYECTO.md](docs/RELEVO_PROYECTO.md)** y [CONSOLIDACION_V66.md](docs/CONSOLIDACION_V66.md). Se preservan código, niveles, recursos y firmware; validación biomecánica específica pendiente. Runner será repositorio independiente. Las notas siguientes son históricas.

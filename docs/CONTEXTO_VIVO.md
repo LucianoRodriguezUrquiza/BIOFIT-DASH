@@ -1,3 +1,15 @@
+# Estado vigente — 28/11/2026
+
+## Actualización del 28/11/2026 — prioridades y FW231
+El usuario quiere seguir puliendo BIOFIT DASH V6.6 y, posteriormente, optimizar la configuración y calibración de ambos trackers utilizando BMD V1.1/GFA y mediciones controladas. Runner sigue siendo proyecto independiente, no obliga a abandonar DASH ni a iniciar locomoción inmediatamente. Esperar petición concreta y preservar la base aprobada.
+- DASH main a80678b6a17ea446d49308fb569ce1cdc0a39438, documentación de aprobación APK; CI [46078311348](https://github.com/LucianoRodriguezUrquiza/BIOFIT-DASH/actions/runs/46078311348) completada correctamente. Código aprobado permanece 1543116. El HEAD local documentado por última vez era 1543116; confirmar antes de cambiar.
+- BIOFIT-RUNNER ya existe: https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER, público, permiso de lectura/escritura confirmado. Al consultar, main 1efdab6bf23b90af66ae5791af836da9b02e7f18 contiene README.md y .gitignore; existen docs/modelo-trabajo-dash (a912357) y feat/trash-dash-bootstrap (599d71a). No asumir contenido o validación de esas ramas sin leerlas. No modificar Runner en este cierre.
+- El usuario informa que subió FW231 al tobillo izquierdo. El archivo adjunto BIOFIT_TOBILLO_IZQUIERDO_BASE(2).ino (76514 bytes, Git blob SHA1 35770998cf5a78c0c9e9e81aefa6eeb06a61ff30) coincide exactamente con el .ino de FW231 en 58372c5927c75792395a68606ff9f40fd061fc5b; TRACKER_ID=1. En ambos sketches oficiales el LCD dice literalmente v2.3.0 EXP por etiqueta obsoleta, el Serial anuncia v2.3.1 y BiofitDiagnostic.h declara Version=231. Verificar el firmware efectivamente ejecutado por consulta BMD/STATUS de ambos trackers (FW231 y perfiles confirmados), no sólo por LCD ni hash de .ino; verificar headers completos. No hay confirmación explícita de carga derecha ni STATUS 231 de ambos. Corregir etiqueta LCD en próxima modificación autorizada, preferiblemente derivada de versión única; no reflashear sólo por estética.
+- Corrección técnica: el sketch FW231 para esta placa usa IMU_SDA=48, IMU_SCL=47, IMU_INT2=12 y ODR_HZ=224.2. GPIO5/6 pertenece a otro montaje/proyecto, no a la IMU integrada de este firmware. El código es la fuente de verdad. Calibración y configuración persistente: NVS, Erase All Flash Disabled; no garantiza compatibilidad ni calibración correcta tras cambio de montaje.
+- Ver [PLAN_VALIDACION_SENSORES.md](PLAN_VALIDACION_SENSORES.md) para protocolo propuesto de verificación y calibración. No se ejecutaron pruebas físicas ni se cambió código/firmware en esta actualización documental.
+
+---
+
 # Estado vigente — V6.6 validada en Unity y Android
 
 Leer [RELEVO_PROYECTO.md](RELEVO_PROYECTO.md) para continuar. ## Cierre confirmado — 27/11/2026
