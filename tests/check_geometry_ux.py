@@ -444,10 +444,10 @@ for i, kind in enumerate(("pinkOrb","redOrb","blueOrb","greenOrb"),900002):
 assert 'private bool IsOrb => IsOrbKind(kind)' in interaction
 assert 'if(!IsOrb) Activate(other)' in interaction
 assert 'used==cube' in interaction and 'used=cube;' in interaction
-assert 'PinkOrbImpulse=12.5f, RedOrbImpulse=9.5f, GreenOrbImpulse=13.5f' in interaction
+assert 'PinkOrbImpulse=12.5f, RedOrbImpulse=13.5f, GreenOrbImpulse=13.5f' in interaction
 assert 'motor.SetCubeGravity(invert);' in interaction
 assert 'kind=="greenOrb"?(invert?1f:-1f)*GreenOrbImpulse:0f' in interaction
-assert 'kind=="pinkOrb"?PinkOrbImpulse:RedOrbImpulse' in interaction
+assert 'kind=="pinkOrb"?PinkOrbImpulse:RedOrbImpulseFor(motor.Mode)' in interaction
 assert 'hit.size=BiofitV5Interaction.IsOrbKind(o.kind)?new Vector2(1.05f,1.05f)' in runtime
 assert 'if(!motor.IsCubeMode && !(motor.IsBallSpiderMode && (IsPad||IsOrb))) return;' in interaction
 assert 'if(motor==null || !motor.IsCubeMode) return;' in interaction
@@ -504,7 +504,7 @@ assert 'trajectoryGravityTime,.25f,2f' in editor
 assert 'finally {GUI.matrix=saved;}' in editor
 # Independent numerical checks of the documented ideal model.
 import math
-for v, expected_h, expected_range in ((20,5.10,6.63),(12.5,1.99,4.14),(9.5,1.15,3.15)):
+for v, expected_h, expected_range in ((20,5.10,6.63),(12.5,1.99,4.14),(9.5,1.15,3.15),(13.5,2.32,4.47)):
     g=9.81*4
     t=2*v/g
     assert abs(v*t-.5*g*t*t)<1e-9

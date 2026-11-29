@@ -8,6 +8,8 @@ using System.Text;
 using UnityEditor;
 using UnityEngine;
 using BiofitStereoLocalRuntime = Biofit.GeomeTryOriginal.BiofitStereoLocalRuntime;
+using BiofitMode = Biofit.GeomeTryOriginal.BiofitMode;
+using OrbPhysics = Biofit.GeomeTryOriginal.BiofitV5Interaction;
 using Item = Biofit.GeomeTryOriginal.BiofitStereoLocalRuntime.Item;
 using Data = Biofit.GeomeTryOriginal.BiofitStereoLocalRuntime.Data;
 
@@ -457,7 +459,7 @@ namespace Biofit.LevelEditing
         }
         static string Friendly(string kind)
         {
-            switch(kind){case "solid":return "Bloque / plataforma";case "hazard":return "Pincho / peligro";case "decoration":return "Decoración";case "cubePortal":return "Portal Cube";case "ballPortal":return "Portal Ball";case "spiderPortal":return "Portal Spider";case "miniPortal":return "Portal mini (rosa)";case "normalSizePortal":return "Portal tamaño normal (verde)";case "pad":return "Impulso amarillo";case "pinkPad":return "Impulso rosa";case "redPad":return "Impulso rojo (9,5)";case "gravityPad":return "Impulso gravedad";case "orb":return "Orbe amarillo";case "pinkOrb":return "Orbe rosa (12,5)";case "redOrb":return "Orbe rojo (9,5)";case "blueOrb":return "Orbe celeste (gravedad)";case "greenOrb":return "Orbe verde (gravedad + 13,5)";case "gravityUp":return "Gravedad invertida";case "gravityDown":return "Gravedad normal";case "coin":return "Moneda secreta";case "backgroundColor":return "Color fondo";case "groundColor":return "Color suelo";default:return kind;}
+            switch(kind){case "solid":return "Bloque / plataforma";case "hazard":return "Pincho / peligro";case "decoration":return "Decoración";case "cubePortal":return "Portal Cube";case "ballPortal":return "Portal Ball";case "spiderPortal":return "Portal Spider";case "miniPortal":return "Portal mini (rosa)";case "normalSizePortal":return "Portal tamaño normal (verde)";case "pad":return "Impulso amarillo";case "pinkPad":return "Impulso rosa";case "redPad":return "Impulso rojo (9,5)";case "gravityPad":return "Impulso gravedad";case "orb":return "Orbe amarillo";case "pinkOrb":return "Orbe rosa (12,5)";case "redOrb":return "Orbe rojo (salto original GD)";case "blueOrb":return "Orbe celeste (gravedad)";case "greenOrb":return "Orbe verde (gravedad + 13,5)";case "gravityUp":return "Gravedad invertida";case "gravityDown":return "Gravedad normal";case "coin":return "Moneda secreta";case "backgroundColor":return "Color fondo";case "groundColor":return "Color suelo";default:return kind;}
         }
         // Categories are presentation only: never change the kind, collider or sprite.
         static int CatalogCategory(Item o)
@@ -611,7 +613,8 @@ namespace Biofit.LevelEditing
             switch(kind)
             {
                 case "pinkPad":case "pinkOrb":return Biofit.GeomeTryOriginal.BiofitV5Interaction.PinkOrbImpulse;
-                case "redPad":case "redOrb":return Biofit.GeomeTryOriginal.BiofitV5Interaction.RedOrbImpulse;
+                case "redPad":return 9.5f;
+                case "redOrb":return Biofit.GeomeTryOriginal.BiofitV5Interaction.RedOrbImpulse;
                 case "gravityPad":case "blueOrb":return 0f;
                 case "greenOrb":return Biofit.GeomeTryOriginal.BiofitV5Interaction.GreenOrbImpulse;
                 default:return 20f;
@@ -641,11 +644,19 @@ namespace Biofit.LevelEditing
             float duration=TrajectoryDuration(o.kind,gravity);
             var origin=new Vector2(o.xGD,o.yGD+(orb?0f:side*15f));
             DrawTrajectoryCurve(origin,TrajectorySpeed,vy,acceleration,duration,
-                new Color(1f,.84f,.18f),"Cube / Ball / Spider",flips,gravity);
+                new Color(1f,.84f,.18f),o.kind=="redOrb"?"Cube":"Cube / Ball / Spider",flips,gravity);
+            if(o.kind=="redOrb")
+            {
+                float ball=OrbPhysics.RedOrbImpulseFor(BiofitMode.Ball);
+                DrawTrajectoryCurve(origin,TrajectorySpeed,side*ball,acceleration,2f*ball/gravity,
+                    new Color(.9f,.42f,.75f),"Ball / Spider",false,gravity);
+            }
             if(trajectoryMini)
             {
                 var miniOrigin=new Vector2(o.xGD,o.yGD+(orb?0f:side*15f*Biofit.GeomeTryOriginal.BiofitModeMotor.MiniScale));
-                DrawTrajectoryCurve(miniOrigin,Biofit.GeomeTryOriginal.BiofitModeMotor.MiniSpeed,vy,acceleration,duration,
+                float miniImpulse=o.kind=="redOrb"?OrbPhysics.RedOrbImpulseFor(BiofitMode.MiniCube):Mathf.Abs(vy);
+                float miniDuration=o.kind=="redOrb"?2f*miniImpulse/gravity:duration;
+                DrawTrajectoryCurve(miniOrigin,Biofit.GeomeTryOriginal.BiofitModeMotor.MiniSpeed,side*miniImpulse,acceleration,miniDuration,
                     new Color(.30f,.86f,1f),"Mini Cube",flips,gravity);
             }
         }
@@ -718,9 +729,16 @@ namespace Biofit.LevelEditing
                 float t=TrajectoryDuration(o.kind,gravity);
                 EditorGUILayout.LabelField("Altura desde activación",(v*v/(2f*gravity)).ToString("F2")+" bloques");
                 EditorGUILayout.LabelField("Alcance a igual altura",(TrajectorySpeed*t).ToString("F2")+" bloques");
-                if(trajectoryMini)EditorGUILayout.LabelField("Alcance Mini Cube",(Biofit.GeomeTryOriginal.BiofitModeMotor.MiniSpeed*t).ToString("F2")+" bloques");
+                if(o.kind=="redOrb")
+                {
+                    float ball=OrbPhysics.RedOrbImpulseFor(BiofitMode.Ball);
+                    EditorGUILayout.LabelField("Impulso Ball / Spider",ball.ToString("F2")+" u/s");
+                    if(trajectoryMini)EditorGUILayout.LabelField("Impulso Mini Cube",OrbPhysics.RedOrbImpulseFor(BiofitMode.MiniCube).ToString("F2")+" u/s");
+                }
+                float miniTime=o.kind=="redOrb"?2f*OrbPhysics.RedOrbImpulseFor(BiofitMode.MiniCube)/gravity:t;
+                if(trajectoryMini)EditorGUILayout.LabelField("Alcance Mini Cube",(Biofit.GeomeTryOriginal.BiofitModeMotor.MiniSpeed*miniTime).ToString("F2")+" bloques");
             }
-            EditorGUILayout.HelpBox("Amarillo: Cube/Ball/Spider (misma física). Celeste: Mini Cube. Guía ideal del centro, sin colisiones, portales, otras acciones ni latencia BLE. Validar con Jugar desde aquí.",MessageType.Info);
+            EditorGUILayout.HelpBox((o.kind=="redOrb"?"Amarillo: Cube. Rosa: Ball/Spider. Celeste: Mini Cube. ":"Amarillo: Cube/Ball/Spider (misma física). Celeste: Mini Cube. ")+"Guía ideal del centro, sin colisiones, portales, otras acciones ni latencia BLE. Validar con Jugar desde aquí.",MessageType.Info);
         }
         static void Outline(Rect r,Color c){EditorGUI.DrawRect(new Rect(r.x,r.y,r.width,1),c);EditorGUI.DrawRect(new Rect(r.x,r.yMax-1,r.width,1),c);EditorGUI.DrawRect(new Rect(r.x,r.y,1,r.height),c);EditorGUI.DrawRect(new Rect(r.xMax-1,r.y,1,r.height),c);}
         void HandleCanvas()

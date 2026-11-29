@@ -38,6 +38,17 @@ assert 'music.pitch=Factor' in clock
 assert 'BiofitPlayback.LeaveLevel()' in ui
 assert 'CampaignV67' in rt and '1444,4863' in rt
 assert 'window-3' in rt and 'number%enduranceSpikes.Count' in rt
+# Red orb is the GD-yellow equivalent; do not couple it to the red pad.
+interaction=(g/'BiofitV5Interaction.cs').read_text(encoding='utf-8-sig')
+assert 'RedOrbImpulse=13.5f' in interaction
+assert 'return RedOrbImpulse*.7f;' in interaction
+assert 'return BiofitModeMotor.MiniJump;' in interaction
+assert 'kind=="pinkOrb"?PinkOrbImpulse:RedOrbImpulseFor(motor.Mode)' in interaction
+assert 'kind=="redPad"?9.5f:kind=="pinkPad"?12.5f:20f' in interaction
+assert 'case "redPad":return 9.5f;' in editor
+assert 'case "redOrb":return Biofit.GeomeTryOriginal.BiofitV5Interaction.RedOrbImpulse;' in editor
+assert 'OrbPhysics.RedOrbImpulseFor(BiofitMode.MiniCube)' in editor
+assert 'OrbPhysics.RedOrbImpulseFor(BiofitMode.Ball)' in editor
 g0=39.24
 for i in range(5,11):
     f=i/10

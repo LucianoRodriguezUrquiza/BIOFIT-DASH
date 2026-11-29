@@ -9,7 +9,16 @@ namespace Biofit.GeomeTryOriginal
         public static bool IsOrbKind(string value) => value=="orb" || value=="pinkOrb" || value=="redOrb" || value=="blueOrb" || value=="greenOrb";
         private bool IsOrb => IsOrbKind(kind);
         private bool IsPad => kind=="pad" || kind=="pinkPad" || kind=="redPad" || kind=="gravityPad";
-        public const float PinkOrbImpulse=12.5f, RedOrbImpulse=9.5f, GreenOrbImpulse=13.5f;
+        public const float PinkOrbImpulse=12.5f, RedOrbImpulse=13.5f, GreenOrbImpulse=13.5f;
+        // BIOFIT red represents the reference GD yellow orb, not GD red.
+        // GD yellow matches the Cube jump; Ball/Spider use 70% of that value.
+        // Mini uses BIOFIT's existing Mini jump to preserve its size-specific motion.
+        public static float RedOrbImpulseFor(BiofitMode mode)
+        {
+            if(mode==BiofitMode.MiniCube || mode==BiofitMode.MiniInvertedCube) return BiofitModeMotor.MiniJump;
+            if(mode==BiofitMode.Ball || mode==BiofitMode.Spider) return RedOrbImpulse*.7f;
+            return RedOrbImpulse;
+        }
         private void OnTriggerEnter2D(Collider2D other) { if(!IsOrb) Activate(other); }
         private void OnTriggerStay2D(Collider2D other)
         {
@@ -54,7 +63,7 @@ namespace Biofit.GeomeTryOriginal
             }
             if(kind=="pinkOrb"||kind=="redOrb")
             {
-                rb.linearVelocity=new Vector2(rb.linearVelocity.x,(motor.StereoInverted?-1f:1f)*(kind=="pinkOrb"?PinkOrbImpulse:RedOrbImpulse));
+                rb.linearVelocity=new Vector2(rb.linearVelocity.x,(motor.StereoInverted?-1f:1f)*(kind=="pinkOrb"?PinkOrbImpulse:RedOrbImpulseFor(motor.Mode)));
                 return;
             }
             // GeomeTry yellow pad/orb 20; pink pad 12.5. Opposite of current gravity.
