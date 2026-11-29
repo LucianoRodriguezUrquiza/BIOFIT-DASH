@@ -38,6 +38,31 @@ assert 'music.pitch=Factor' in clock
 assert 'BiofitPlayback.LeaveLevel()' in ui
 assert 'CampaignV67' in rt and '1444,4863' in rt
 assert 'window-3' in rt and 'number%enduranceSpikes.Count' in rt
+# CF1 is an isolated runtime import, not a new campaign geometry generator.
+assert 'if(active.editorRevision==0) ValidateClutterStructure(original,active);' in rt
+assert 'active.objects.Length!=4863' in rt
+assert 'a.rotationGD!=b.rotationGD || a.flipX!=b.flipX || a.flipY!=b.flipY' in rt
+assert 'clutterFidelity=slot==5 && d.fidelityVersion==1' in rt
+assert 'id==85||id==86||id==87||id==97||id==88||id==89||id==98' in rt
+assert 'Time.time-clutterAnimationStart' in rt
+assert 'clutterBackgroundTiles.Add(Visual(transform,"cf_background",-1000))' in rt
+assert 'if(clutterFidelity && o.id==104)clutterLine.items.Add(o);' in rt
+assert 'BuildClutterCeilings(d);' in rt
+assert 'BiofitLevelEditorCF1' in editor
+if (campaign/'Original.json').is_file() and (campaign/'Active.json').is_file():
+    if active.get('fidelityVersion')==1 and active.get('editorRevision',0)==0:
+        assert len(original['objects'])==len(active['objects'])==4863
+        aidx={o['index']:o for o in active['objects']}
+        assert len(aidx)==4863
+        for a in original['objects']:
+            c=aidx[a['index']]
+            assert all(a[k]==c[k] for k in ('xGD','yGD','rotationGD','flipX','flipY','raw'))
+            assert (c['id'],c['kind'])==((1331,'spiderPortal') if a['kind']=='shipPortal' else (a['id'],a['kind']))
+            for frame in c['frames']:
+                assert (campaign.parent.parent/'Sprites'/(frame+'.png')).is_file()
+        assert sum(o['id']==104 for o in active['objects'])==4
+        assert sum(o['id'] in (85,86,87,97,88,89,98) for o in active['objects'])==365
+        assert all((campaign.parent.parent/'Sprites'/(name+'.png')).is_file() for name in ('cf_background','cf_ground'))
 # Red orb is the GD-yellow equivalent; do not couple it to the red pad.
 interaction=(g/'BiofitV5Interaction.cs').read_text(encoding='utf-8-sig')
 assert 'RedOrbImpulse=13.5f' in interaction

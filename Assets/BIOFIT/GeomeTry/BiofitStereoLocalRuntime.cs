@@ -37,7 +37,8 @@ namespace Biofit.GeomeTryOriginal
             public int editorRevision;
             public float endGD;
             public Item[] objects;
-            public int[] initialBackground, initialGround;
+            public int[] initialBackground, initialGround, initialLine;
+            public int fidelityVersion;
         }
         private sealed class TintTrack
         {
@@ -61,7 +62,14 @@ namespace Biofit.GeomeTryOriginal
             }
         }
         private readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
-        private TintTrack background, ground;
+        private TintTrack background, ground, clutterLine;
+        private bool clutterFidelity;
+        private readonly List<SpriteRenderer> clutterBackgroundTiles=new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> clutterCeilingLines=new List<SpriteRenderer>();
+        private SpriteRenderer clutterFloorLine;
+        private sealed class ClutterRotor { public Transform visual; public float degreesPerSecond; }
+        private readonly List<ClutterRotor> clutterRotors=new List<ClutterRotor>();
+        private float clutterAnimationStart;
         private SpriteRenderer backgroundVisual, groundVisual;
         private UnityEngine.Camera cameraView;
         private Transform player;
@@ -112,6 +120,12 @@ namespace Biofit.GeomeTryOriginal
             Level level=new Level(map); Data original=ReadData(slot,"Original"), active=ReadData(slot,"Active");
             int[] counts={2291,1545,1531,1444,4863}; int[] sections={2,1,1,1,3};
             if(!IsLocal(level) || level.Id!=slot || level.Music==null || original.objects.Length!=counts[index] || original.sourceSha256!=active.sourceSha256 || (active.editorRevision==0 && original.endGD!=active.endGD) || active.endGD>original.endGD) throw new InvalidOperationException("Manifest V5 invalido: "+slot);
+            if(slot==5)
+            {
+                if(active.fidelityVersion!=1 || active.initialLine==null || active.initialLine.Length!=3)
+                    throw new InvalidOperationException("Clutterfunk: falta instalar el paquete de fidelidad CF1.");
+                if(active.editorRevision==0) ValidateClutterStructure(original,active);
+            }
             var indexes=new HashSet<int>(); var frames=new HashSet<string>();int coins=0,portals=0;
             foreach(Item o in active.objects)
             {
@@ -123,10 +137,32 @@ namespace Biofit.GeomeTryOriginal
             }
             if(active.editorRevision==0 && (coins!=3 || portals!=sections[index])) throw new InvalidOperationException("Portales o monedas V5 invalidos");
             if(active.editorRevision!=0 && (active.editorRevision!=1 || coins>3)) throw new InvalidOperationException("Mapa editado: revisión desconocida o más de tres monedas.");
-            frames.Add("fondo");frames.Add("suelo");
+            frames.Add(slot==5?"cf_background":"fondo");frames.Add(slot==5?"cf_ground":"suelo");
             foreach(string f in frames) if(Resources.Load<Texture2D>(ResourceRoot+"Sprites/"+f)==null) throw new InvalidOperationException("Falta textura V5: "+f);
             Debug.Log("BIOFIT V5: "+level.Name+" fuente="+original.objects.Length+" activos="+active.objects.Length+" portales="+portals+"; validacion estructural, no gameplay.");
             return true;
+        }
+        private static void ValidateClutterStructure(Data original,Data active)
+        {
+            if(original.sourceSha256!="9e466faffc11380d236e333ef57ccf66671deccf63a5cbd734f0d9ced45bc327" ||
+                original.objects.Length!=4863 || active.objects.Length!=4863)
+                throw new InvalidOperationException("Clutterfunk CF1: longitud o fuente alterada.");
+            var byIndex=new Dictionary<int,Item>();
+            foreach(var o in active.objects)byIndex.Add(o.index,o);
+            int replaced=0;
+            foreach(var a in original.objects)
+            {
+                if(!byIndex.TryGetValue(a.index,out Item b) || a.xGD!=b.xGD || a.yGD!=b.yGD ||
+                    a.rotationGD!=b.rotationGD || a.flipX!=b.flipX || a.flipY!=b.flipY)
+                    throw new InvalidOperationException("Clutterfunk CF1: geometria original alterada #"+a.index);
+                if(a.kind=="shipPortal")
+                {
+                    if(b.kind!="spiderPortal" || b.id!=1331)throw new InvalidOperationException("Clutterfunk CF1: portal Ship no adaptado.");
+                    replaced++;
+                }
+                else if(a.id!=b.id || a.kind!=b.kind)throw new InvalidOperationException("Clutterfunk CF1: identidad alterada #"+a.index);
+            }
+            if(replaced!=2)throw new InvalidOperationException("Clutterfunk CF1: se esperaban dos portales Ship.");
         }
         private static bool IsPortal(Item o) => o.kind=="cubePortal" || o.kind=="ballPortal" || o.kind=="spiderPortal" || o.kind=="gravityUp" || o.kind=="gravityDown" || o.kind=="miniPortal" || o.kind=="normalSizePortal";
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -193,6 +229,7 @@ namespace Biofit.GeomeTryOriginal
             if(!endurance)ValidateInstalled(slot-1);
             Data original=endurance?null:ReadData(slot,"Original");
             Data d=endurance?new Data{objects=Array.Empty<Item>(),initialBackground=new[]{15,53,79},initialGround=new[]{17,100,130}}:ReadData(slot,"Active");
+            clutterFidelity=slot==5 && d.fidelityVersion==1;
             TotalCoins=0; foreach(Item item in d.objects) if(item.kind=="coin") TotalCoins++;
             Tilemap tm=FindFirstObjectByType<Tilemap>();
             if(tm==null || Mathf.Abs(tm.cellSize.x-1f)>.001f || Mathf.Abs(tm.cellSize.y-1f)>.001f)
@@ -212,10 +249,21 @@ namespace Biofit.GeomeTryOriginal
             if(originalRenderer!=null) originalRenderer.enabled=false;
             background=new TintTrack{initial=RGB(d.initialBackground)};
             ground=new TintTrack{initial=RGB(d.initialGround)};
-            backgroundVisual=Visual(transform,"fondo",-1000);
-            groundVisual=Visual(transform,"suelo",-900);
-            backgroundVisual.drawMode=SpriteDrawMode.Tiled;
+            backgroundVisual=Visual(transform,clutterFidelity?"cf_background":"fondo",-1000);
+            groundVisual=Visual(transform,clutterFidelity?"cf_ground":"suelo",-900);
+            backgroundVisual.drawMode=clutterFidelity?SpriteDrawMode.Simple:SpriteDrawMode.Tiled;
             groundVisual.drawMode=SpriteDrawMode.Tiled;
+            if(clutterFidelity)
+            {
+                clutterLine=new TintTrack{initial=RGB(d.initialLine)};
+                clutterAnimationStart=Time.time;
+                clutterBackgroundTiles.Add(backgroundVisual);
+                // Explicit Simple sprites, no Tiled/atlas border dependency. Fifteen
+                // tiles are sufficient for normal and ultrawide phone aspect ratios.
+                for(int i=1;i<15;i++)clutterBackgroundTiles.Add(Visual(transform,"cf_background",-1000));
+                clutterFloorLine=ClutterRectangle("CF ground line",-800);
+                BuildClutterCeilings(d);
+            }
             GameObject tile=Resources.Load<GameObject>("Prefabs/Decors/TilePrefab");
             GameObject spike=Resources.Load<GameObject>("Prefabs/Decors/SpikePrefab");
             if(tile==null || spike==null) throw new InvalidOperationException("Faltan prefabs de colision originales.");
@@ -251,7 +299,12 @@ namespace Biofit.GeomeTryOriginal
                 maxY=Mathf.Max(maxY,floorY+o.yGD/Unit);
                 if(o.kind=="backgroundColor") {background.items.Add(o);continue;}
                 if(o.kind=="groundColor") {ground.items.Add(o);continue;}
-                if(o.kind=="enterEffect") continue; // preserved in data, not implemented visually
+                if(o.kind=="enterEffect")
+                {
+                    // Legacy ID 104 is a line-colour trigger, not an enter animation.
+                    if(clutterFidelity && o.id==104)clutterLine.items.Add(o);
+                    continue; // remaining entrance effects retained as source data
+                }
                 var root=new GameObject("GD_"+o.id+"_"+o.index);
                 root.transform.SetParent(transform,false);
                 root.transform.position=new Vector3(WorldX(o.xGD),floorY+o.yGD/Unit,0f);
@@ -270,6 +323,8 @@ namespace Biofit.GeomeTryOriginal
                     else if(BiofitOrbArt.IsVariant(o.kind)) sr.sprite=ColoredOrbSprite(o.frames[k],o.kind);
                     else if(o.id==9||o.id==61) sr.color=Color.black;
                     else if(o.id>=18&&o.id<=21) sr.color=new Color32(255,200,75,255);
+                    if(clutterFidelity && IsClutterRotor(o.id))
+                        clutterRotors.Add(new ClutterRotor{visual=sr.transform,degreesPerSecond=ClutterRotationRate(o.id)});
                 }
                 Vector2 size=new Vector2(o.widthGD/Unit,o.heightGD/Unit);
                 if(o.collisionMode!=0 && (o.kind=="solid" || o.kind=="hazard" || o.kind=="decoration"))
@@ -297,7 +352,7 @@ namespace Biofit.GeomeTryOriginal
                 else if(o.kind=="hazard"&&(o.id==88||o.id==89||o.id==98))
                 {
                     var hit=root.AddComponent<CircleCollider2D>();hit.isTrigger=true;
-                    hit.radius=Mathf.Min(size.x,size.y)*.38f;
+                    hit.radius=clutterFidelity?ClutterSawRadius(o.id,size):Mathf.Min(size.x,size.y)*.38f;
                     root.AddComponent<DeathZone>();
                     var trace=root.AddComponent<BiofitStereoHazardTrace>();trace.id=o.id;trace.index=o.index;
                 }
@@ -315,7 +370,14 @@ namespace Biofit.GeomeTryOriginal
                 else if(o.kind=="hazard") // narrow low pit teeth, provisional hitbox
                 {
                     var hit=root.AddComponent<BoxCollider2D>(); hit.isTrigger=true;
-                    hit.size=new Vector2(size.x*.82f,.12f);hit.offset=new Vector2(0,.11f);
+                    if(clutterFidelity && o.id==61)
+                    {
+                        // Narrow lethal strip at the actual wavy pit surface; no
+                        // rotating hitbox and no extra collider on decorative gears.
+                        hit.size=new Vector2(size.x*.82f,.24f);
+                        hit.offset=new Vector2(0,.04f);
+                    }
+                    else {hit.size=new Vector2(size.x*.82f,.12f);hit.offset=new Vector2(0,.11f);}
                     root.AddComponent<DeathZone>();
                     var trace=root.AddComponent<BiofitStereoHazardTrace>();trace.id=o.id;trace.index=o.index;
                 }
@@ -346,6 +408,7 @@ namespace Biofit.GeomeTryOriginal
             }
             if(outlines!=null) outlines.Draw();
             background.items.Sort((a,b)=>a.xGD.CompareTo(b.xGD));ground.items.Sort((a,b)=>a.xGD.CompareTo(b.xGD));
+            if(clutterFidelity)clutterLine.items.Sort((a,b)=>a.xGD.CompareTo(b.xGD));
             // Both corridors have explicit continuous support surfaces. Keep the original finish coordinate.
             maxGD=0f;
             foreach(Item o in original.objects) maxGD=Mathf.Max(maxGD,o.xGD);
@@ -358,6 +421,97 @@ namespace Biofit.GeomeTryOriginal
             BiofitV63Finish.Install(wall);
             Physics2D.SyncTransforms();
             Debug.Log("BIOFIT V6.3: "+GameManager.Instance.SelectedLevel.Name+", "+d.objects.Length+" registros activos; suelo Y="+floorY+", meta X="+finalX);
+        }
+        private static bool IsClutterRotor(int id)=>id==85||id==86||id==87||id==97||id==88||id==89||id==98;
+        // Speeds are visual approximations, not recovered from the GD binary.
+        // Scaled simulation time keeps the animation in sync with playback/pause.
+        private static float ClutterRotationRate(int id)
+        {
+            switch(id)
+            {
+                case 85:return -70f; case 86:return -100f; case 87:return -140f; case 97:return -180f;
+                case 88:return -100f; case 89:return -140f; case 98:return -180f;
+                default:return 0f;
+            }
+        }
+        private static float ClutterSawRadius(int id,Vector2 size)
+        {
+            if(id==88)return 32.3f/Unit;
+            return Mathf.Min(size.x,size.y)*.38f;
+        }
+        private SpriteRenderer ClutterRectangle(string name,int sorting)
+        {
+            const string key="__cf_pixel";
+            if(!sprites.TryGetValue(key,out Sprite sprite))
+            {
+                var tex=Texture2D.whiteTexture;
+                sprite=Sprite.Create(tex,new Rect(0,0,tex.width,tex.height),new Vector2(.5f,.5f),tex.width,0,SpriteMeshType.FullRect);
+                sprites.Add(key,sprite);
+            }
+            var go=new GameObject(name);go.transform.SetParent(transform,false);
+            var sr=go.AddComponent<SpriteRenderer>();sr.sprite=sprite;sr.sortingOrder=sorting;
+            if(unlit!=null)sr.sharedMaterial=unlit;
+            return sr;
+        }
+        private static void PlaceClutterRectangle(SpriteRenderer sr,float x,float y,float width,float height)
+        {
+            sr.transform.position=new Vector3(x,y,0f);
+            sr.transform.localScale=new Vector3(width,height,1f);
+        }
+        private void BuildClutterCeilings(Data d)
+        {
+            // GD automatically supplies a floor/ceiling for vehicle passages.
+            // The source has no explicit ceiling object. Heights of 300/240 GD
+            // are inferred from flipped pit rows at 296/236 and the roof blocks.
+            // Generate boundary surfaces only, never replace a source obstacle.
+            var portals=new List<Item>();
+            foreach(var o in d.objects)
+                if(o.kind=="spiderPortal"||o.kind=="ballPortal"||o.kind=="cubePortal")portals.Add(o);
+            portals.Sort((a,b)=>a.xGD.CompareTo(b.xGD));
+            for(int i=0;i+1<portals.Count;i++)
+            {
+                var p=portals[i];
+                if(p.kind=="cubePortal")continue;
+                // Restrict virtual ceilings to the three original transition records.
+                if(p.index!=1597 && p.index!=2040 && p.index!=2889)continue;
+                float start=WorldX(p.xGD),end=WorldX(portals[i+1].xGD);
+                if(end<=start)continue;
+                float y=floorY+(p.kind=="ballPortal"?240f:300f)/Unit;
+                var roof=new GameObject("CF vehicle ceiling support "+p.index);
+                roof.transform.SetParent(transform,false);roof.layer=3;
+                roof.transform.position=new Vector3((start+end)*.5f,y+.5f,0f);
+                var col=roof.AddComponent<BoxCollider2D>();col.size=new Vector2(end-start,1f);
+                // Mask above the virtual ceiling while retaining source geometry beneath.
+                var mask=ClutterRectangle("CF vehicle ceiling fill "+p.index,-90);
+                PlaceClutterRectangle(mask,(start+end)*.5f,y+20f,end-start,40f);
+                mask.color=Color.black;
+                var line=ClutterRectangle("CF vehicle ceiling line "+p.index,-89);
+                PlaceClutterRectangle(line,(start+end)*.5f,y,end-start,.045f);
+                clutterCeilingLines.Add(line);
+            }
+        }
+        private void UpdateClutterVisuals(Vector3 cameraPosition,float halfW,float halfH,float x,Color bg)
+        {
+            // Stable parallax phase using explicit quads sized from the actual atlas.
+            float tileH=Mathf.Max(.01f,2f*halfH),tileW=Mathf.Max(tileH,halfW*.5f);
+            float phaseX=cameraPosition.x*.25f,phaseY=cameraPosition.y*.25f;
+            float centerX=Mathf.Round((cameraPosition.x-phaseX)/tileW)*tileW+phaseX;
+            float centerY=Mathf.Round((cameraPosition.y-phaseY)/tileH)*tileH+phaseY;
+            for(int i=0;i<clutterBackgroundTiles.Count;i++)
+            {
+                var tile=clutterBackgroundTiles[i];
+                tile.transform.position=new Vector3(centerX+(i%5-2)*tileW,centerY+(i/5-1)*tileH,1f);
+                var size=tile.sprite.bounds.size;
+                tile.transform.localScale=new Vector3(tileW/size.x,tileH/size.y,1f);
+                tile.color=bg;
+            }
+            Color line=clutterLine.Evaluate(x);
+            PlaceClutterRectangle(clutterFloorLine,cameraPosition.x,floorY,2f*halfW+2f,.045f);
+            clutterFloorLine.color=line;
+            foreach(var sr in clutterCeilingLines)sr.color=line;
+            float elapsed=Mathf.Max(0f,Time.time-clutterAnimationStart);
+            foreach(var rotor in clutterRotors)
+                if(rotor.visual!=null)rotor.visual.localRotation=Quaternion.Euler(0f,0f,Mathf.Repeat(elapsed*rotor.degreesPerSecond,360f));
         }
         private void AddRoof(float start,float end,float yGD)
         {
@@ -409,13 +563,17 @@ namespace Biofit.GeomeTryOriginal
             cameraView.backgroundColor=bg;
             float halfH=cameraView.orthographicSize,halfW=halfH*cameraView.aspect;
             Vector3 c=cameraView.transform.position;
-            float tileW=backgroundVisual.sprite.bounds.size.x, tileH=backgroundVisual.sprite.bounds.size.y;
-            // Tile phase follows the camera slowly for a simple parallax effect.
-            float bgX=Mathf.Floor((c.x*.75f)/tileW)*tileW+c.x*.25f;
-            float bgY=Mathf.Floor(c.y/tileH)*tileH;
-            backgroundVisual.transform.position=new Vector3(bgX,bgY,1f);
-            backgroundVisual.size=new Vector2(2f*(halfW+tileW),2f*(halfH+tileH));
-            backgroundVisual.color=bg;
+            if(clutterFidelity)UpdateClutterVisuals(c,halfW,halfH,x,bg);
+            else
+            {
+                float tileW=backgroundVisual.sprite.bounds.size.x, tileH=backgroundVisual.sprite.bounds.size.y;
+                // Tile phase follows the camera slowly for a simple parallax effect.
+                float bgX=Mathf.Floor((c.x*.75f)/tileW)*tileW+c.x*.25f;
+                float bgY=Mathf.Floor(c.y/tileH)*tileH;
+                backgroundVisual.transform.position=new Vector3(bgX,bgY,1f);
+                backgroundVisual.size=new Vector2(2f*(halfW+tileW),2f*(halfH+tileH));
+                backgroundVisual.color=bg;
+            }
             float gw=groundVisual.sprite.bounds.size.x;
             float depth=Mathf.Max(1f,2f*halfH+Mathf.Abs(c.y-floorY));
             groundVisual.transform.position=new Vector3(Mathf.Floor(c.x/gw)*gw,floorY-depth*.5f,0f);

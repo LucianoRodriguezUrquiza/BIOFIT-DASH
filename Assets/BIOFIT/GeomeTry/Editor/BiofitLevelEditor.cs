@@ -69,7 +69,7 @@ namespace Biofit.LevelEditing
         string Root=>Path.GetFullPath(Path.Combine(Application.dataPath,".."));
         string MapDir=>Path.Combine(Application.dataPath,"BIOFIT/Resources/BiofitStereoLocal",BiofitStereoLocalRuntime.CampaignFolder(slot+1),(slot+1).ToString());
         string Active=>Path.Combine(MapDir,"Active.json");
-        string Work=>Path.Combine(Root,"Builds",slot>=3?"BiofitLevelEditorV67":"BiofitLevelEditor",(slot+1).ToString());
+        string Work=>Path.Combine(Root,"Builds",slot==4?"BiofitLevelEditorCF1":slot>=3?"BiofitLevelEditorV67":"BiofitLevelEditor",(slot+1).ToString());
         string Draft=>Path.Combine(Work,"Draft.json");
         string Baseline=>Path.Combine(Work,"Base.json");
         string KnownActive=>Path.Combine(Work,"Active.sha256");
@@ -89,7 +89,7 @@ namespace Biofit.LevelEditing
             if(data!=null&&dirty)SaveDraft();
             string nextDir=Path.Combine(Application.dataPath,"BIOFIT/Resources/BiofitStereoLocal",BiofitStereoLocalRuntime.CampaignFolder(n+1),(n+1).ToString());
             string nextActive=Path.Combine(nextDir,"Active.json");
-            string nextWork=Path.Combine(Root,"Builds",n>=3?"BiofitLevelEditorV67":"BiofitLevelEditor",(n+1).ToString());
+            string nextWork=Path.Combine(Root,"Builds",n==4?"BiofitLevelEditorCF1":n>=3?"BiofitLevelEditorV67":"BiofitLevelEditor",(n+1).ToString());
             if(!File.Exists(nextActive))throw new Exception("Falta "+nextActive);
             // Preflight before switching the current document: a rejected load cannot redirect saves.
             string candidate=File.ReadAllText(nextActive);Parse(candidate);Parse(File.ReadAllText(Path.Combine(nextDir,"Original.json")));
