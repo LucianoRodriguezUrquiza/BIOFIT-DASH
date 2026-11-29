@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using BiofitStereoLocalRuntime = Biofit.GeomeTryOriginal.BiofitStereoLocalRuntime;
 using Item = Biofit.GeomeTryOriginal.BiofitStereoLocalRuntime.Item;
 using Data = Biofit.GeomeTryOriginal.BiofitStereoLocalRuntime.Data;
 

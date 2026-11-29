@@ -12,6 +12,12 @@ bridge=(g/'BiofitGeomeTryLegacyBridge.cs').read_text(encoding='utf-8-sig')
 meta=(g/'BiofitPlayback.cs.meta').read_text(encoding='utf-8-sig')
 assert re.search(r'^guid: [0-9a-f]{32}$',meta,re.M), 'Invalid Unity GUID for BiofitPlayback'
 assert 'namespace Biofit.GeomeTryOriginal' in clock and 'public static class BiofitPlayback' in clock
+# Editor namespace differs from runtime namespace; alias must resolve the three folder references.
+editor=(g/'Editor/BiofitLevelEditor.cs').read_text(encoding='utf-8-sig')
+assert 'namespace Biofit.LevelEditing' in editor
+assert 'using BiofitStereoLocalRuntime = Biofit.GeomeTryOriginal.BiofitStereoLocalRuntime;' in editor
+assert editor.count('BiofitStereoLocalRuntime.CampaignFolder(')==3
+assert 'public static string CampaignFolder(int slot)' in rt
 # Check actual private local map when installed and not edited.
 campaign=root/'Assets/BIOFIT/Resources/BiofitStereoLocal/CampaignV67/5'
 if (campaign/'Original.json').is_file() and (campaign/'Active.json').is_file():

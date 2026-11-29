@@ -16,3 +16,6 @@ Base V6.6 aprobada 1543116, HEAD documental 97afe78. Solicitud: Dry Out y Clutte
 - Usuario reportó 17 CS0103 de BiofitPlayback en Safe Mode. El .cs existe; se encontró un GUID de 33 caracteres en el .cs.meta (inválido). Se reemplaza por GUID hexadecimal de 32 caracteres y se añade regresión host de metadatos. Causa probable pendiente de confirmar mediante reapertura de Unity; no se afirma compilación real.
 - Inspección del ZIP local: las dos secciones Ship originales de Clutterfunk (xGD 8669 y 15885) ya son Spider en Active.json. Se conserva el Ball original (xGD 10813) y no se modifica la geometría ni se reescriben los recursos. El test comprueba estos portales si existe la campaña privada local sin edición.
 - Mini Cube existente desde V6.6: escala 0.60, velocidad de simulación 7.8 frente a 6.5, impulso vertical 10.5 frente a 13.5, magnitud de gravityScale 4; mismo factor global de reproducción. Sin cambios a su motor ni a BLE. No es una réplica física exacta de GD.
+
+## Hotfix Level Editor — 29/11/2026
+- Usuario reportó tres CS0103 en BiofitLevelEditor.cs (67, 87, 147); la clase runtime existe en Biofit.GeomeTryOriginal, mientras el editor pertenece a Biofit.LevelEditing. Se agrega alias explícito al tipo runtime sin modificar geometría ni selección de campaña. Se añade comprobación host de las tres referencias; compilación real Unity pendiente.
