@@ -40,7 +40,12 @@ namespace Biofit.GeomeTryOriginal
         {
             if(player==null) {var p=GameObject.FindGameObjectWithTag("Player");if(p!=null) player=p.transform;}
             if(end==null) {var e=GameObject.FindWithTag("EndOfMap");if(e!=null) end=e.transform;}
-            if(player!=null && end!=null)
+            if(player!=null && BiofitPlayback.IsEndurance(GameManager.Instance?.SelectedLevel))
+            {
+                int countPassed=Mathf.Max(0,Mathf.FloorToInt((player.position.x-Character.InitialPosition)/BiofitPlayback.SpikeSpacing));
+                if(percentage!=null)percentage.text="RESISTENCIA  |  "+countPassed+" PINCHOS";
+            }
+            else if(player!=null && end!=null)
             {
                 float value=Mathf.Clamp01((player.position.x-Character.InitialPosition)/Mathf.Max(1,end.position.x-Character.InitialPosition));
                 if(percentage!=null) percentage.text=Mathf.FloorToInt(value*100)+"%";

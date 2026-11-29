@@ -72,7 +72,8 @@ namespace Biofit.GeomeTryOriginal
         private static float WorldX(float gd) => OriginX + gd / Unit;
         private static Color RGB(int[] v) => new Color32((byte)v[0], (byte)v[1], (byte)v[2], 255);
         public static bool IsLocal(Level level) => level != null && level.Id >= 1 && level.Id <= 5 && level.Map.Count == 1 && level.Map[0].Type == Marker;
-        private static string Campaign(int slot) => ResourceRoot + "CampaignV5/" + slot + "/";
+        public static string CampaignFolder(int slot) => slot>=4?"CampaignV67":"CampaignV5";
+        private static string Campaign(int slot) => ResourceRoot + CampaignFolder(slot)+"/" + slot + "/";
         public static TextAsset SelectMap(int index, TextAsset fallback)
         {
             if (index < 0 || index >= 5 || !BiofitThreeModesBootstrap.Active) return fallback;
@@ -109,7 +110,7 @@ namespace Biofit.GeomeTryOriginal
             var map=Resources.Load<TextAsset>(Campaign(slot)+"Level");
             if(map==null) throw new InvalidOperationException("Falta manifest V5: "+slot);
             Level level=new Level(map); Data original=ReadData(slot,"Original"), active=ReadData(slot,"Active");
-            int[] counts={2291,1545,1531,1704,2813}; int[] sections={2,1,1,1,2};
+            int[] counts={2291,1545,1531,1444,4863}; int[] sections={2,1,1,1,3};
             if(!IsLocal(level) || level.Id!=slot || level.Music==null || original.objects.Length!=counts[index] || original.sourceSha256!=active.sourceSha256 || (active.editorRevision==0 && original.endGD!=active.endGD) || active.endGD>original.endGD) throw new InvalidOperationException("Manifest V5 invalido: "+slot);
             var indexes=new HashSet<int>(); var frames=new HashSet<string>();int coins=0,portals=0;
             foreach(Item o in active.objects)
@@ -136,7 +137,7 @@ namespace Biofit.GeomeTryOriginal
         }
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name != "Level" || GameManager.Instance == null || !IsLocal(GameManager.Instance.SelectedLevel)) return;
+            if (scene.name != "Level" || GameManager.Instance == null || (!IsLocal(GameManager.Instance.SelectedLevel) && !BiofitPlayback.IsEndurance(GameManager.Instance.SelectedLevel))) return;
             var host = new GameObject("BIOFIT_STEREO_LOCAL_RUNTIME");
             host.AddComponent<BiofitStereoLocalRuntime>();
         }
@@ -181,12 +182,17 @@ namespace Biofit.GeomeTryOriginal
             sr.sortingOrder=sorting; if(unlit!=null) sr.sharedMaterial=unlit;
             return sr;
         }
+        private bool endurance;
+        private GameObject enduranceGround;
+        private readonly List<GameObject> enduranceSpikes=new List<GameObject>();
+        private int enduranceWindow=int.MinValue;
         private void Build()
         {
             int slot=GameManager.Instance.SelectedLevel.Id;
-            ValidateInstalled(slot-1);
-            Data original=ReadData(slot,"Original");
-            Data d=ReadData(slot,"Active");
+            endurance=BiofitPlayback.IsEndurance(GameManager.Instance.SelectedLevel);
+            if(!endurance)ValidateInstalled(slot-1);
+            Data original=endurance?null:ReadData(slot,"Original");
+            Data d=endurance?new Data{objects=Array.Empty<Item>(),initialBackground=new[]{15,53,79},initialGround=new[]{17,100,130}}:ReadData(slot,"Active");
             TotalCoins=0; foreach(Item item in d.objects) if(item.kind=="coin") TotalCoins++;
             Tilemap tm=FindFirstObjectByType<Tilemap>();
             if(tm==null || Mathf.Abs(tm.cellSize.x-1f)>.001f || Mathf.Abs(tm.cellSize.y-1f)>.001f)
@@ -213,6 +219,30 @@ namespace Biofit.GeomeTryOriginal
             GameObject tile=Resources.Load<GameObject>("Prefabs/Decors/TilePrefab");
             GameObject spike=Resources.Load<GameObject>("Prefabs/Decors/SpikePrefab");
             if(tile==null || spike==null) throw new InvalidOperationException("Faltan prefabs de colision originales.");
+            if(endurance)
+            {
+                enduranceGround=originalGround;
+                var endMarker=GameObject.FindWithTag("EndOfMap");
+                if(endMarker!=null)endMarker.transform.position=new Vector3(100000000f,0,0);
+                var wallEnd=GameObject.Find("EndWallPrefab(Clone)");
+                if(wallEnd!=null)wallEnd.SetActive(false);
+                for(int i=0;i<16;i++)
+                {
+                    var root=new GameObject("BIOFIT resistencia pincho "+i);
+                    root.transform.SetParent(transform,false);
+                    Visual(root.transform,"spike_01",-148);
+                    var hit=Instantiate(spike,root.transform,false);
+                    hit.transform.localPosition=Vector3.zero;
+                    hit.transform.localRotation=Quaternion.identity;
+                    hit.transform.localScale=Vector3.one;
+                    foreach(Renderer renderer in hit.GetComponentsInChildren<Renderer>(true))renderer.enabled=false;
+                    enduranceSpikes.Add(root);
+                }
+                maxY=floorY+12f;finalX=100000000f;
+                UpdateEndurance(OriginX);
+                Physics2D.SyncTransforms();
+                return;
+            }
             var outlines = slot==1 ? new BiofitV63Outline(d, transform, floorY, unlit, GetSprite("square_05")) : null;
             float maxGD=0f;
             foreach(Item o in d.objects)
@@ -238,7 +268,7 @@ namespace Biofit.GeomeTryOriginal
                     if(outlines!=null && outlines.Contains(o)) sr.sprite=outlines.FillSprite;
                     if(o.kind=="redPad") sr.sprite=RedPadSprite(o.frames[k]);
                     else if(BiofitOrbArt.IsVariant(o.kind)) sr.sprite=ColoredOrbSprite(o.frames[k],o.kind);
-                    else if(o.id==9) sr.color=Color.black;
+                    else if(o.id==9||o.id==61) sr.color=Color.black;
                     else if(o.id>=18&&o.id<=21) sr.color=new Color32(255,200,75,255);
                 }
                 Vector2 size=new Vector2(o.widthGD/Unit,o.heightGD/Unit);
@@ -264,7 +294,14 @@ namespace Biofit.GeomeTryOriginal
                     var box=root.AddComponent<BoxCollider2D>(); box.size=size;
                     root.AddComponent<BiofitStereoSolidContact>().Configure(false);
                 }
-                else if(o.kind=="hazard"&&o.id!=9)
+                else if(o.kind=="hazard"&&(o.id==88||o.id==89||o.id==98))
+                {
+                    var hit=root.AddComponent<CircleCollider2D>();hit.isTrigger=true;
+                    hit.radius=Mathf.Min(size.x,size.y)*.38f;
+                    root.AddComponent<DeathZone>();
+                    var trace=root.AddComponent<BiofitStereoHazardTrace>();trace.id=o.id;trace.index=o.index;
+                }
+                else if(o.kind=="hazard"&&o.id!=9&&o.id!=61)
                 {
                     GameObject shape=Instantiate(spike,root.transform,false);
                     shape.name="OriginalCollision";
@@ -328,6 +365,27 @@ namespace Biofit.GeomeTryOriginal
             obj.transform.position=new Vector3((WorldX(start)+WorldX(end))*.5f,floorY+yGD/Unit+.5f,0);
             var col=obj.AddComponent<BoxCollider2D>();col.size=new Vector2((end-start)/Unit,1f);
         }
+        private void UpdateEndurance(float x)
+        {
+            if(!endurance)return;
+            int window=Mathf.Max(0,Mathf.FloorToInt((x-OriginX)/BiofitPlayback.SpikeSpacing));
+            if(window==enduranceWindow)return;
+            enduranceWindow=window;
+            int first=Mathf.Max(1,window-3);
+            for(int i=0;i<enduranceSpikes.Count;i++)
+            {
+                int number=first+i;
+                var root=enduranceSpikes[number%enduranceSpikes.Count];
+                root.transform.position=new Vector3(OriginX+number*BiofitPlayback.SpikeSpacing,floorY+.5f,0);
+            }
+            if(enduranceGround!=null)
+            {
+                var p=enduranceGround.transform.position;
+                p.x=OriginX+window*BiofitPlayback.SpikeSpacing;
+                enduranceGround.transform.position=p;
+            }
+            Physics2D.SyncTransforms();
+        }
         private void LateUpdate()
         {
             if(!ready || cameraView==null) return;
@@ -335,7 +393,7 @@ namespace Biofit.GeomeTryOriginal
             BiofitV65EditorSession.Tick(this,cameraView,floorY,finalX);
 #endif
             if(player==null) {var p=GameObject.FindGameObjectWithTag("Player");if(p!=null)player=p.transform;}
-            if(player!=null) {lastPlayerX=player.position.x; var cube=player.GetComponent<Cube>(); if(cube!=null && cube.isAlive && (player.position.y<floorY-5f || player.position.y>maxY+8f)) cube.Die();}
+            if(player!=null) {lastPlayerX=player.position.x; if(endurance)UpdateEndurance(lastPlayerX); var cube=player.GetComponent<Cube>(); if(cube!=null && cube.isAlive && (player.position.y<floorY-5f || player.position.y>maxY+8f)) cube.Die();}
             // The upstream UIManager may create a second background over the world.
             if(!oldBackgroundHidden)
             {

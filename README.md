@@ -1,3 +1,8 @@
+# BIOFIT DASH — V6.7 experimental
+Rama de trabajo: campaña, velocidad y resistencia. Leer [RCA V6.7](docs/RCA_V67_CAMPAIGN_PLAYBACK_ENDURANCE.md). Requiere preparación local de nuevos mapas y arte; main V6.6 permanece intacta. No se ha validado Unity/Android.
+
+---
+
 # BIOFIT DASH — V6.6 validada; continuación y calibración
 
 Leer [RELEVO_PROYECTO.md](docs/RELEVO_PROYECTO.md) y [PLAN_VALIDACION_SENSORES.md](docs/PLAN_VALIDACION_SENSORES.md). Prioridad actual: pulir DASH y preparar validación física BMD/GFA. Runner existe independientemente. FW231 izquierdo reportado; versión BLE y ambos montajes pendientes de confirmar. Las notas siguientes son históricas.

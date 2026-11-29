@@ -58,7 +58,7 @@ namespace Biofit.GeomeTryOriginal
             var original=game==null?null:game.GetComponent<AudioSource>();
             if(original!=null) original.mute=true;
             practiceMusic=gameObject.AddComponent<AudioSource>();practiceMusic.clip=clip;
-            practiceMusic.loop=true;practiceMusic.spatialBlend=0;practiceMusic.Play();
+            practiceMusic.loop=true;practiceMusic.spatialBlend=0;practiceMusic.pitch=BiofitPlayback.Factor;practiceMusic.Play();
         }
         private void OnDestroy()
         {

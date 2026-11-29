@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 string[] sources = {
     "Assets/BIOFIT/GeomeTry/BiofitGeometryUX.cs",
+    "Assets/BIOFIT/GeomeTry/BiofitPlayback.cs",
     "Assets/BIOFIT/Scripts/BiofitBilateralJumpDetector.cs",
     "Assets/BIOFIT/Scripts/BiofitCooldownConfiguration.cs",
     "Assets/BIOFIT/Scripts/BiofitBLEMonitor.cs",

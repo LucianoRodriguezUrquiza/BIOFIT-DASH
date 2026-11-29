@@ -34,7 +34,7 @@ def string_array(name):
     return re.findall(r'"([^"]*)"', match.group(1))
 
 assert string_array("MapTitles") == [
-    "STEREO MADNESS", "BACK ON TRACK", "POLARGEIST", "CAN'T LET GO", "JUMPER"]
+    "STEREO MADNESS", "BACK ON TRACK", "POLARGEIST", "DRY OUT", "CLUTTERFUNK"]
 assert string_array("MapModes") == [
     "CUBO / BOLA / SPIDER", "CUBO / BOLA", "CUBO / SPIDER",
     "CUBO / BOLA", "CUBO / BOLA / SPIDER"]
@@ -226,7 +226,7 @@ for token in [
     'BindOriginalMenuButton("Custom Button", Custom);',
     "GameManager.Instance.LoadLevel(map);",
     "BuildPauseScreen();", "BuildBackButton(sceneName);",
-    "Time.timeScale = priorTimeScale > 0f ? priorTimeScale : 1.5f;",
+    "Time.timeScale = priorTimeScale > 0f ? priorTimeScale : BiofitPlayback.SimulationScale;",
 ]:
     assert token in ui, token
 

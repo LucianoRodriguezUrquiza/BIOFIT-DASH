@@ -15,6 +15,7 @@ jobs:
       - run: python3 tests/check_geometry_original.py
       - run: python3 tests/check_geometry_navigation.py
       - run: python3 tests/check_geometry_ux.py
+      - run: python3 tests/check_v67_playback.py
       - run: python3 tests/check_joystick_diagnostic.py
       - run: python3 tests/check_three_modes_60s.py
       - run: python3 tests/check_stereo_ship_vrbox.py

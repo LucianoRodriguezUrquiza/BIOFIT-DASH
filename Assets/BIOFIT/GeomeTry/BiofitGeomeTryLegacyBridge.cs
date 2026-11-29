@@ -22,6 +22,7 @@ namespace Biofit.GeomeTryOriginal
         // Called by the exact upstream Start/Die hooks, never by collision polling.
         public static void NotifyGfaSpawn(Character avatar)
         {
+            BiofitPlayback.OnSpawn(); // playback only; GFA and detection unchanged
             var b=gfaBridge;
             if(b==null||b.monitor==null||!b.monitor.GameCaptureActive||SceneManager.GetActiveScene().name!=LevelScene)return;
             b.monitor.GfaAttempt(GfaLevel());

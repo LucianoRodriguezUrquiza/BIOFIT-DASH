@@ -30,7 +30,7 @@ namespace Biofit.GeomeTryOriginal
             "StereoMadness", "WaveVibe"
         };
         private static readonly string[] MapTitles = {
-            "STEREO MADNESS", "BACK ON TRACK", "POLARGEIST", "CAN'T LET GO", "JUMPER"
+            "STEREO MADNESS", "BACK ON TRACK", "POLARGEIST", "DRY OUT", "CLUTTERFUNK"
         };
         private static readonly string[] MapModes = {
             "CUBO / BOLA / SPIDER", "CUBO / BOLA", "CUBO / SPIDER", "CUBO / BOLA", "CUBO / BOLA / SPIDER"
@@ -111,6 +111,9 @@ namespace Biofit.GeomeTryOriginal
         private readonly Image[] selectorDotFills = new Image[5];
         private Sprite dotSprite;
         private Texture2D dotTexture;
+        private RectTransform speedDialog;
+        private bool launchPending;
+        private int speedChoice=10;
         private bool paused;
         private bool priorPlayMode;
         private float priorTimeScale;
@@ -179,6 +182,8 @@ namespace Biofit.GeomeTryOriginal
                 joystickPage = false;
             }
             if (paused) RestorePause();
+            launchPending=false;
+            if(scene.name!=LevelScene) BiofitPlayback.LeaveLevel();
             if(scene.name==Custom)for(int i=0;i<3;i++)skinPages[i]=SkinSelected(i)/SkinsPerPage;
             BuildScreen(scene.name);
         }
@@ -337,6 +342,7 @@ namespace Biofit.GeomeTryOriginal
         private void BuildScreen(string sceneName)
         {
             currentScene = sceneName;
+            speedDialog=null;
             bmdStatusLabel=null;bmdSelectedLabel=null;bmdPauseLabel=null;
             for(int i=0;i<bmdOptions.Length;i++)bmdOptions[i]=null;
             statusLabel = null;
@@ -765,7 +771,7 @@ namespace Biofit.GeomeTryOriginal
             };
             // Level selector already includes its OWN back-arrow artwork.
             // Add only a touch hit region, never a second image over the first.
-            if (scene == Select && artwork != null)
+            if (scene == Select && artwork != null && Resources.Load<Texture2D>("BiofitUi/LevelSelectV67/background")==null)
             {
                 Hotspot("VOLVER sobre flecha original", canvasRoot,
                     new Vector2(.051f, .913f), new Vector2(144f, 135f),
@@ -793,21 +799,28 @@ namespace Biofit.GeomeTryOriginal
 
         private void StartLevel(int i)
         {
-            if (i < 0 || i >= MapKeys.Length) return;
-            TextAsset map = BiofitThreeModesBootstrap.Active
+            if (launchPending || i < 0 || i > MapKeys.Length || GameManager.Instance==null) return;
+            TextAsset map;
+            if(i==MapKeys.Length) map=BiofitPlayback.EnduranceMap();
+            else
+            {
+            map = BiofitThreeModesBootstrap.Active
                 ? Resources.Load<TextAsset>("BiofitThreeModes/" + MapKeys[i])
                 : Resources.Load<TextAsset>("maps/BASE/" + MapKeys[i]);
             map = BiofitStereoLocalRuntime.SelectMap(i, map);
+            }
             if (map == null || GameManager.Instance == null)
             {
-                Debug.LogError("BIOFIT UI: mapa/GameManager faltante: " + MapKeys[i]);
-                return;
+                throw new InvalidOperationException("BIOFIT UI: mapa/GameManager faltante: " + i);
             }
             if (paused) RestorePause();
             // Keep the original LoadLevel coroutine and physics unchanged.
             // Clear stale play-state only at the UI boundary on re-entry.
             GameManager.Instance.PlayMode = false;
-            GameManager.Instance.LoadLevel(map);
+            BiofitPlayback.Configure(speedDialog!=null?speedChoice:10);
+            launchPending=true;
+            try { GameManager.Instance.LoadLevel(map); }
+            catch { launchPending=false; BiofitPlayback.LeaveLevel(); throw; }
         }
 
         private Sprite GetDotSprite()
@@ -903,6 +916,67 @@ namespace Biofit.GeomeTryOriginal
             }
         }
 
+        private void OpenSpeedSelection(int index)
+        {
+            if(speedDialog!=null || launchPending) return;
+            speedChoice=10;
+            speedDialog=Fill("BIOFIT velocidad modal",canvasRoot,new Color(0,0,0,.91f));
+            speedDialog.GetComponent<Image>().raycastTarget=true;
+            var panel=ArcadePanel("Velocidad",speedDialog,new Vector2(.5f,.5f),new Vector2(1120,590),Vector2.zero);
+            Text("Nivel elegido",panel,index==5?"MODO RESISTENCIA":MapTitles[index],new Vector2(.5f,.85f),new Vector2(1000,72),Vector2.zero,48,Ice);
+            Text("Pregunta velocidad",panel,"ELEGÍ LA VELOCIDAD DE JUEGO",new Vector2(.5f,.70f),new Vector2(1000,65),Vector2.zero,36,Color.white);
+            var label=Text("Factor",panel,"1.0x",new Vector2(.5f,.55f),new Vector2(300,62),Vector2.zero,46,Lime);
+            var error=Text("Estado carga",panel,"",new Vector2(.5f,.25f),new Vector2(960,50),Vector2.zero,24,Color.white);
+            var track=Rect("Barra velocidad",panel,new Vector2(.5f,.43f),new Vector2(850,32),Vector2.zero);
+            var slider=track.gameObject.AddComponent<Slider>();
+            var bg=Fill("Pista",track,new Color(.10f,.19f,.25f,1));
+            bg.GetComponent<Image>().raycastTarget=true;
+            var fillArea=Fill("Área relleno",track,Color.clear);
+            var fill=Fill("Relleno",fillArea,Ice);
+            var handleArea=Fill("Área control",track,Color.clear);
+            handleArea.offsetMin=new Vector2(18,0);handleArea.offsetMax=new Vector2(-18,0);
+            var handle=Rect("Control",handleArea,new Vector2(.5f,.5f),new Vector2(42,52),Vector2.zero);
+            var handleImage=handle.gameObject.AddComponent<Image>();handleImage.color=Lime;
+            slider.fillRect=fill;slider.handleRect=handle;slider.targetGraphic=handleImage;
+            slider.minValue=5;slider.maxValue=10;slider.wholeNumbers=true;slider.value=10;
+            var choices=new Button[6];
+            Action refresh=()=>{label.text=(speedChoice/10f).ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+"x";
+                for(int j=0;j<choices.Length;j++)if(choices[j]!=null)choices[j].interactable=(j+5)!=speedChoice;};
+            slider.onValueChanged.AddListener(v=>{speedChoice=Mathf.RoundToInt(v);refresh();});
+            for(int j=0;j<6;j++)
+            {
+                int value=j+5;
+                choices[j]=Button("Velocidad "+value,panel,(value/10f).ToString("0.0",System.Globalization.CultureInfo.InvariantCulture),
+                    new Vector2(.105f+j*.158f,.34f),new Vector2(125,56),Vector2.zero,()=>slider.value=value,Ice,28);
+            }
+            refresh();
+            Button("Cancelar velocidad",panel,"VOLVER",new Vector2(.29f,.12f),new Vector2(280,76),Vector2.zero,()=>{if(!launchPending){Destroy(speedDialog.gameObject);speedDialog=null;}},Ice,30);
+            Button("Confirmar velocidad",panel,"JUGAR",new Vector2(.71f,.12f),new Vector2(320,76),Vector2.zero,()=>{
+                try{StartLevel(index);}
+                catch(Exception ex){error.text="NO SE PUDO CARGAR EL NIVEL";Debug.LogError("BIOFIT V6.7: "+ex);}
+            },Lime,32);
+        }
+
+        private bool BuildV67Selector(RectTransform board)
+        {
+            const string root="BiofitUi/LevelSelectV67/";
+            var background=Resources.Load<Texture2D>(root+"background");
+            if(background==null)return false;
+            var bg=Rect("Fondo V67",board,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero);
+            bg.anchorMin=Vector2.zero;bg.anchorMax=Vector2.one;bg.offsetMin=bg.offsetMax=Vector2.zero;
+            var raw=bg.gameObject.AddComponent<RawImage>();raw.texture=background;raw.raycastTarget=false;
+            for(int j=0;j<5;j++)
+            {
+                int index=j;
+                var tex=Resources.Load<Texture2D>(root+"level"+(j+1));
+                ImageButton("NIVEL "+(j+1),board,tex,"NIVEL "+(j+1),
+                    new Vector2(.147f+j*.179f,.534f),new Vector2(283,260),Vector2.zero,()=>OpenSpeedSelection(index));
+            }
+            ImageButton("MODO RESISTENCIA",board,Resources.Load<Texture2D>(root+"endurance"),"MODO RESISTENCIA",
+                new Vector2(.5f,.275f),new Vector2(700,200),Vector2.zero,()=>OpenSpeedSelection(5));
+            return true;
+        }
+
         private void BuildLevelSelection()
         {
             GameObject oldContainer = GameObject.Find("Level Container");
@@ -911,6 +985,7 @@ namespace Biofit.GeomeTryOriginal
             RectTransform board = Rect("Selector arte 1672x941", canvasRoot,
                 new Vector2(.5f, .5f), new Vector2(1600f, 900f), Vector2.zero);
             selectorContentRoot = board;
+            if(BuildV67Selector(board)) return;
 
             EnsureArtwork();
 
@@ -963,7 +1038,7 @@ namespace Biofit.GeomeTryOriginal
 
                 Button btn = Button("BIOFIT " + MapTitles[i], board, "",
                     center, new Vector2(width, height), Vector2.zero,
-                    () => StartLevel(index), accents[i], 31);
+                    () => OpenSpeedSelection(index), accents[i], 31);
                 selectorHotspots[i] = btn;
                 separateCards[i] = btn.transform as RectTransform;
 
@@ -1026,6 +1101,7 @@ namespace Biofit.GeomeTryOriginal
                     new Vector2(123f, 200f), () => CycleFocus(1));
             }
             UpdateFocus();
+            Button("Modo resistencia sin arte",board,"MODO RESISTENCIA",new Vector2(.5f,.10f),new Vector2(500,76),Vector2.zero,()=>OpenSpeedSelection(5),Ice,30);
         }
 
         private void CycleFocus(int offset)
@@ -1741,8 +1817,11 @@ namespace Biofit.GeomeTryOriginal
         private void BuildLevelHud()
         {
             var hud=canvasRoot.gameObject.AddComponent<BiofitV2Hud>();
-            hud.bar=Rect("BIOFIT V2 progress",canvasRoot,new Vector2(.5f,.945f),new Vector2(660,32),Vector2.zero);
-            hud.percentage=Text("BIOFIT V2 percent",canvasRoot,"0%",new Vector2(.755f,.945f),new Vector2(125,50),Vector2.zero,38,Color.white);
+            if(!BiofitPlayback.IsEndurance(GameManager.Instance?.SelectedLevel))
+                hud.bar=Rect("BIOFIT V2 progress",canvasRoot,new Vector2(.5f,.945f),new Vector2(660,32),Vector2.zero);
+            bool endurance=BiofitPlayback.IsEndurance(GameManager.Instance?.SelectedLevel);
+            hud.percentage=Text("BIOFIT V2 percent",canvasRoot,endurance?"RESISTENCIA | 0":"0%",new Vector2(endurance ? .5f : .755f,.945f),new Vector2(endurance?680:125,50),Vector2.zero,38,Color.white);
+            Text("Factor juego",canvasRoot,BiofitPlayback.Factor.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+"x",new Vector2(.86f,.945f),new Vector2(95,44),Vector2.zero,25,Ice);
             cooldownHudLabel=Text("Cooldown BLE activo HUD",canvasRoot,"",new Vector2(.86f,.855f),new Vector2(235,44),Vector2.zero,28,Color.white);
             RefreshCooldownHud();
             ImageButton("Pause game",canvasRoot,pauseIcon,"II",new Vector2(.945f,.93f),new Vector2(88,88),Vector2.zero,TogglePause);
@@ -1787,7 +1866,7 @@ namespace Biofit.GeomeTryOriginal
             if (!paused) return;
             paused = false;
             AudioListener.pause = false;
-            Time.timeScale = priorTimeScale > 0f ? priorTimeScale : 1.5f;
+            Time.timeScale = priorTimeScale > 0f ? priorTimeScale : BiofitPlayback.SimulationScale;
             if (GameManager.Instance != null)
                 GameManager.Instance.PlayMode = priorPlayMode;
         }
