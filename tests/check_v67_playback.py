@@ -4,12 +4,12 @@ from math import isclose
 import re, json
 root=Path(__file__).resolve().parents[1]
 g=root/'Assets/BIOFIT/GeomeTry'
-ui=(g/'BiofitGeometryUX.cs').read_text()
-clock=(g/'BiofitPlayback.cs').read_text()
-rt=(g/'BiofitStereoLocalRuntime.cs').read_text()
-bridge=(g/'BiofitGeomeTryLegacyBridge.cs').read_text()
+ui=(g/'BiofitGeometryUX.cs').read_text(encoding='utf-8-sig')
+clock=(g/'BiofitPlayback.cs').read_text(encoding='utf-8-sig')
+rt=(g/'BiofitStereoLocalRuntime.cs').read_text(encoding='utf-8-sig')
+bridge=(g/'BiofitGeomeTryLegacyBridge.cs').read_text(encoding='utf-8-sig')
 # Unity can reject a script asset before the C# compiler sees it.
-meta=(g/'BiofitPlayback.cs.meta').read_text()
+meta=(g/'BiofitPlayback.cs.meta').read_text(encoding='utf-8-sig')
 assert re.search(r'^guid: [0-9a-f]{32}$',meta,re.M), 'Invalid Unity GUID for BiofitPlayback'
 assert 'namespace Biofit.GeomeTryOriginal' in clock and 'public static class BiofitPlayback' in clock
 # Check actual private local map when installed and not edited.
