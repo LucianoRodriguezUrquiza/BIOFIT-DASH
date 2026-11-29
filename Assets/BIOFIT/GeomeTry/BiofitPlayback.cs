@@ -5,7 +5,19 @@ namespace Biofit.GeomeTryOriginal
     public static class BiofitPlayback
     {
         public const float BaselineScale=1.5f;
-        public const float SpikeSpacing=19.5f;
+        // Distance between the FIRST spikes of successive groups.
+        public const float SpikeSpacing=9.75f;
+        public const float DoubleSpikeOffset=1f;
+        public const int EndurancePoolGroups=16;
+        public static bool IsDoubleSpikeGroup(int number)=>number>0 && number%2==0;
+        public static int EnduranceSpikesPassed(float distance)
+        {
+            int group=Mathf.Max(0,Mathf.FloorToInt(distance/SpikeSpacing));
+            if(group==0)return 0;
+            int count=group+(group-1)/2;
+            if(IsDoubleSpikeGroup(group) && distance>=group*SpikeSpacing+DoubleSpikeOffset)count++;
+            return count;
+        }
         public const string EnduranceMarker="biofitEnduranceAnchor";
         public static float Factor {get;private set;}=1f;
         public static float SimulationScale=>BaselineScale*Factor;

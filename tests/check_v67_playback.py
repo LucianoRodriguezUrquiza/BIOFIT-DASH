@@ -26,7 +26,16 @@ assert 'Time.fixedDeltaTime=' not in clock
 assert 'music.pitch=Factor' in clock
 assert 'BiofitPlayback.LeaveLevel()' in ui
 assert 'CampaignV67' in rt and '1444,4863' in rt
-assert 'window-3' in rt and 'number%enduranceSpikes.Count' in rt
+assert 'window-3' in rt and 'number%enduranceGroups.Count' in rt
+assert 'public const float SpikeSpacing=9.75f;' in clock
+assert 'public const float DoubleSpikeOffset=1f;' in clock
+assert 'public const int EndurancePoolGroups=16;' in clock
+assert 'number>0 && number%2==0' in clock
+assert 'group.second.SetActive(doubled)' in rt
+assert 'start+BiofitPlayback.DoubleSpikeOffset' in rt
+assert 'CreateEnduranceSpike(spike,' in rt
+hud=(g/'BiofitV2Hud.cs').read_text(encoding='utf-8-sig')
+assert 'BiofitPlayback.EnduranceSpikesPassed(player.position.x-Character.InitialPosition)' in hud
 # Fidelity 2 preserves source records; only Ship and yellow-orb identities change.
 assert 'if(active.editorRevision==0) ValidateFidelityStructure(slot,original,active);' in rt
 assert 'active.objects.Length!=count' in rt
@@ -88,11 +97,27 @@ for i in range(5,11):
     speed=6.5*1.5*f
     flight=2*13.5/g0/(1.5*f)
     assert isclose(speed*flight,6.5*2*13.5/g0)
-    assert isclose(19.5/speed,2/f)
+    assert isclose(9.75/speed,1/f)
     assert isclose((13.5**2)/(2*g0),2.322247706422018,rel_tol=.0001)
+from math import floor
+def passed(distance):
+    group=max(0,floor(distance/9.75))
+    if group==0:return 0
+    return group+(group-1)//2+int(group%2==0 and distance>=group*9.75+1)
+assert passed(-1)==passed(0)==passed(9.74)==0
+assert [passed(x) for x in (9.75,19.5,20.49,20.5,29.25,39,40)]==[1,2,2,3,4,5,6]
 for window in range(10000):
     first=max(1,window-3)
     nums=list(range(first,first+16))
     assert len({n%16 for n in nums})==16
     assert all(b-a==1 for a,b in zip(nums,nums[1:]))
+    positions=[n*9.75+j for n in nums for j in range(1+int(n%2==0))]
+    assert len(positions)==24
+    assert all(b-a in (1,8.75,9.75) for a,b in zip(positions,positions[1:]))
+    n=window+1
+    x=n*9.75
+    assert passed(x)-passed(x-.01)==1
+    assert passed(x+1)-passed(x)==int(n%2==0)
+    assert passed(x+1)==n+n//2
+print('PASS endurance: half spacing, alternating 1/2 spikes, pool and counter')
 print('PASS V6.7 playback model, six rates, bounded spike window and lifecycle source contracts')

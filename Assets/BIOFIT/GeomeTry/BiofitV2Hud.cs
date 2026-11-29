@@ -42,7 +42,7 @@ namespace Biofit.GeomeTryOriginal
             if(end==null) {var e=GameObject.FindWithTag("EndOfMap");if(e!=null) end=e.transform;}
             if(player!=null && BiofitPlayback.IsEndurance(GameManager.Instance?.SelectedLevel))
             {
-                int countPassed=Mathf.Max(0,Mathf.FloorToInt((player.position.x-Character.InitialPosition)/BiofitPlayback.SpikeSpacing));
+                int countPassed=BiofitPlayback.EnduranceSpikesPassed(player.position.x-Character.InitialPosition);
                 if(percentage!=null)percentage.text="RESISTENCIA  |  "+countPassed+" PINCHOS";
             }
             else if(player!=null && end!=null)

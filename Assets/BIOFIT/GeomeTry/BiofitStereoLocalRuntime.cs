@@ -226,7 +226,11 @@ namespace Biofit.GeomeTryOriginal
         }
         private bool endurance;
         private GameObject enduranceGround;
-        private readonly List<GameObject> enduranceSpikes=new List<GameObject>();
+        private sealed class EnduranceGroup
+        {
+            public GameObject first, second;
+        }
+        private readonly List<EnduranceGroup> enduranceGroups=new List<EnduranceGroup>();
         private int enduranceWindow=int.MinValue;
         private void Build()
         {
@@ -282,17 +286,15 @@ namespace Biofit.GeomeTryOriginal
                 if(endMarker!=null)endMarker.transform.position=new Vector3(100000000f,0,0);
                 var wallEnd=GameObject.Find("EndWallPrefab(Clone)");
                 if(wallEnd!=null)wallEnd.SetActive(false);
-                for(int i=0;i<16;i++)
+                for(int i=0;i<BiofitPlayback.EndurancePoolGroups;i++)
                 {
-                    var root=new GameObject("BIOFIT resistencia pincho "+i);
-                    root.transform.SetParent(transform,false);
-                    Visual(root.transform,"spike_01",-148);
-                    var hit=Instantiate(spike,root.transform,false);
-                    hit.transform.localPosition=Vector3.zero;
-                    hit.transform.localRotation=Quaternion.identity;
-                    hit.transform.localScale=Vector3.one;
-                    foreach(Renderer renderer in hit.GetComponentsInChildren<Renderer>(true))renderer.enabled=false;
-                    enduranceSpikes.Add(root);
+                    var group=new EnduranceGroup
+                    {
+                        first=CreateEnduranceSpike(spike,"BIOFIT resistencia grupo "+i+" A"),
+                        second=CreateEnduranceSpike(spike,"BIOFIT resistencia grupo "+i+" B")
+                    };
+                    group.second.SetActive(false);
+                    enduranceGroups.Add(group);
                 }
                 maxY=floorY+12f;finalX=100000000f;
                 UpdateEndurance(OriginX);
@@ -527,6 +529,18 @@ namespace Biofit.GeomeTryOriginal
             obj.transform.position=new Vector3((WorldX(start)+WorldX(end))*.5f,floorY+yGD/Unit+.5f,0);
             var col=obj.AddComponent<BoxCollider2D>();col.size=new Vector2((end-start)/Unit,1f);
         }
+        private GameObject CreateEnduranceSpike(GameObject prefab,string name)
+        {
+            var root=new GameObject(name);
+            root.transform.SetParent(transform,false);
+            Visual(root.transform,"spike_01",-148);
+            var hit=Instantiate(prefab,root.transform,false);
+            hit.transform.localPosition=Vector3.zero;
+            hit.transform.localRotation=Quaternion.identity;
+            hit.transform.localScale=Vector3.one;
+            foreach(Renderer renderer in hit.GetComponentsInChildren<Renderer>(true))renderer.enabled=false;
+            return root;
+        }
         private void UpdateEndurance(float x)
         {
             if(!endurance)return;
@@ -534,11 +548,15 @@ namespace Biofit.GeomeTryOriginal
             if(window==enduranceWindow)return;
             enduranceWindow=window;
             int first=Mathf.Max(1,window-3);
-            for(int i=0;i<enduranceSpikes.Count;i++)
+            for(int i=0;i<enduranceGroups.Count;i++)
             {
                 int number=first+i;
-                var root=enduranceSpikes[number%enduranceSpikes.Count];
-                root.transform.position=new Vector3(OriginX+number*BiofitPlayback.SpikeSpacing,floorY+.5f,0);
+                var group=enduranceGroups[number%enduranceGroups.Count];
+                float start=OriginX+number*BiofitPlayback.SpikeSpacing;
+                group.first.transform.position=new Vector3(start,floorY+.5f,0);
+                group.second.transform.position=new Vector3(start+BiofitPlayback.DoubleSpikeOffset,floorY+.5f,0);
+                bool doubled=BiofitPlayback.IsDoubleSpikeGroup(number);
+                if(group.second.activeSelf!=doubled)group.second.SetActive(doubled);
             }
             if(enduranceGround!=null)
             {
