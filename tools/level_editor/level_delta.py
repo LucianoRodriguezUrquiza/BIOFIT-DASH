@@ -60,7 +60,7 @@ def map_path(root,slot): return root/'Assets/BIOFIT/Resources/BiofitStereoLocal'
 def main():
     p=argparse.ArgumentParser();p.add_argument('--proyecto',required=True,type=Path);p.add_argument('--delta',required=True,type=Path);p.add_argument('--aplicar',action='store_true');p.add_argument('--publicar',action='store_true');p.add_argument('--nota',default='Edición experimental desde BIOFIT Level Editor; validación de jugabilidad pendiente.');a=p.parse_args()
     require(not(a.aplicar and a.publicar),'Elegí una operación por vez');root=a.proyecto.resolve();delta=a.delta.resolve();text=read(delta);d=json.loads(text);slot=d['slot'];require(slot in range(1,6),'Ranura inválida')
-    active=map_path(root,slot);work=root/'Builds'/('BiofitLevelEditorCF1' if slot==5 else 'BiofitLevelEditorV67' if slot>=4 else 'BiofitLevelEditor')/str(slot)
+    active=map_path(root,slot);work=root/'Builds'/('BiofitLevelEditorFidelity2' if slot>=4 else 'BiofitLevelEditor')/str(slot)
     base=read(active)
     if sha(base)!=d['baseSha256'] and a.publicar: base=read(work/'Base.json')
     result=reconstruct(base,text);print('OK DELTA: nivel',slot,'|',len(d['edits']),'ediciones,',len(d['added']),'altas,',len(d['removed']),'bajas | SHA objetivo',sha(result))

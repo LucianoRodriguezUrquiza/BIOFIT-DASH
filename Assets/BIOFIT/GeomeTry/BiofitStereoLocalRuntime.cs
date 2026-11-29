@@ -120,11 +120,11 @@ namespace Biofit.GeomeTryOriginal
             Level level=new Level(map); Data original=ReadData(slot,"Original"), active=ReadData(slot,"Active");
             int[] counts={2291,1545,1531,1444,4863}; int[] sections={2,1,1,1,3};
             if(!IsLocal(level) || level.Id!=slot || level.Music==null || original.objects.Length!=counts[index] || original.sourceSha256!=active.sourceSha256 || (active.editorRevision==0 && original.endGD!=active.endGD) || active.endGD>original.endGD) throw new InvalidOperationException("Manifest V5 invalido: "+slot);
-            if(slot==5)
+            if(slot>=4)
             {
-                if(active.fidelityVersion!=1 || active.initialLine==null || active.initialLine.Length!=3)
-                    throw new InvalidOperationException("Clutterfunk: falta instalar el paquete de fidelidad CF1.");
-                if(active.editorRevision==0) ValidateClutterStructure(original,active);
+                if(active.fidelityVersion!=2 || active.initialLine==null || active.initialLine.Length!=3)
+                    throw new InvalidOperationException("Nivel "+slot+": falta instalar el paquete Fidelidad 2.");
+                if(active.editorRevision==0) ValidateFidelityStructure(slot,original,active);
             }
             var indexes=new HashSet<int>(); var frames=new HashSet<string>();int coins=0,portals=0;
             foreach(Item o in active.objects)
@@ -137,32 +137,38 @@ namespace Biofit.GeomeTryOriginal
             }
             if(active.editorRevision==0 && (coins!=3 || portals!=sections[index])) throw new InvalidOperationException("Portales o monedas V5 invalidos");
             if(active.editorRevision!=0 && (active.editorRevision!=1 || coins>3)) throw new InvalidOperationException("Mapa editado: revisión desconocida o más de tres monedas.");
-            frames.Add(slot==5?"cf_background":"fondo");frames.Add(slot==5?"cf_ground":"suelo");
+            frames.Add(slot==5?"cf_background":slot==4?"do_background":"fondo");frames.Add(slot==5?"cf_ground":slot==4?"do_ground":"suelo");
             foreach(string f in frames) if(Resources.Load<Texture2D>(ResourceRoot+"Sprites/"+f)==null) throw new InvalidOperationException("Falta textura V5: "+f);
             Debug.Log("BIOFIT V5: "+level.Name+" fuente="+original.objects.Length+" activos="+active.objects.Length+" portales="+portals+"; validacion estructural, no gameplay.");
             return true;
         }
-        private static void ValidateClutterStructure(Data original,Data active)
+        private static void ValidateFidelityStructure(int slot,Data original,Data active)
         {
-            if(original.sourceSha256!="9e466faffc11380d236e333ef57ccf66671deccf63a5cbd734f0d9ced45bc327" ||
-                original.objects.Length!=4863 || active.objects.Length!=4863)
-                throw new InvalidOperationException("Clutterfunk CF1: longitud o fuente alterada.");
+            string expected=slot==4?"e7ac23a306ebf10b7c334988f6b3e14d6ab57312e21339f79c966309e134735a":"9e466faffc11380d236e333ef57ccf66671deccf63a5cbd734f0d9ced45bc327";
+            int count=slot==4?1444:4863;
+            if(original.sourceSha256!=expected || original.objects.Length!=count || active.objects.Length!=count)
+                throw new InvalidOperationException("Fidelidad 2: longitud o fuente alterada.");
             var byIndex=new Dictionary<int,Item>();
             foreach(var o in active.objects)byIndex.Add(o.index,o);
-            int replaced=0;
+            int replaced=0,red=0;
             foreach(var a in original.objects)
             {
                 if(!byIndex.TryGetValue(a.index,out Item b) || a.xGD!=b.xGD || a.yGD!=b.yGD ||
                     a.rotationGD!=b.rotationGD || a.flipX!=b.flipX || a.flipY!=b.flipY)
-                    throw new InvalidOperationException("Clutterfunk CF1: geometria original alterada #"+a.index);
+                    throw new InvalidOperationException("Fidelidad 2: geometria original alterada #"+a.index);
                 if(a.kind=="shipPortal")
                 {
-                    if(b.kind!="spiderPortal" || b.id!=1331)throw new InvalidOperationException("Clutterfunk CF1: portal Ship no adaptado.");
+                    if(b.kind!="spiderPortal" || b.id!=1331)throw new InvalidOperationException("Portal Ship no adaptado.");
                     replaced++;
                 }
-                else if(a.id!=b.id || a.kind!=b.kind)throw new InvalidOperationException("Clutterfunk CF1: identidad alterada #"+a.index);
+                else if(a.id==36 && a.kind=="orb")
+                {
+                    if(b.id!=900003 || b.kind!="redOrb")throw new InvalidOperationException("Orbe amarillo no adaptado.");
+                    red++;
+                }
+                else if(a.id!=b.id || a.kind!=b.kind)throw new InvalidOperationException("Identidad alterada #"+a.index);
             }
-            if(replaced!=2)throw new InvalidOperationException("Clutterfunk CF1: se esperaban dos portales Ship.");
+            if(replaced!=(slot==4?1:2) || red!=(slot==4?2:35))throw new InvalidOperationException("Fidelidad 2: conversion incompleta.");
         }
         private static bool IsPortal(Item o) => o.kind=="cubePortal" || o.kind=="ballPortal" || o.kind=="spiderPortal" || o.kind=="gravityUp" || o.kind=="gravityDown" || o.kind=="miniPortal" || o.kind=="normalSizePortal";
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -229,7 +235,7 @@ namespace Biofit.GeomeTryOriginal
             if(!endurance)ValidateInstalled(slot-1);
             Data original=endurance?null:ReadData(slot,"Original");
             Data d=endurance?new Data{objects=Array.Empty<Item>(),initialBackground=new[]{15,53,79},initialGround=new[]{17,100,130}}:ReadData(slot,"Active");
-            clutterFidelity=slot==5 && d.fidelityVersion==1;
+            clutterFidelity=(slot==4 || slot==5) && d.fidelityVersion==2;
             TotalCoins=0; foreach(Item item in d.objects) if(item.kind=="coin") TotalCoins++;
             Tilemap tm=FindFirstObjectByType<Tilemap>();
             if(tm==null || Mathf.Abs(tm.cellSize.x-1f)>.001f || Mathf.Abs(tm.cellSize.y-1f)>.001f)
@@ -249,8 +255,10 @@ namespace Biofit.GeomeTryOriginal
             if(originalRenderer!=null) originalRenderer.enabled=false;
             background=new TintTrack{initial=RGB(d.initialBackground)};
             ground=new TintTrack{initial=RGB(d.initialGround)};
-            backgroundVisual=Visual(transform,clutterFidelity?"cf_background":"fondo",-1000);
-            groundVisual=Visual(transform,clutterFidelity?"cf_ground":"suelo",-900);
+            string backgroundFrame=clutterFidelity?(slot==4?"do_background":"cf_background"):"fondo";
+            string groundFrame=clutterFidelity?(slot==4?"do_ground":"cf_ground"):"suelo";
+            backgroundVisual=Visual(transform,backgroundFrame,-1000);
+            groundVisual=Visual(transform,groundFrame,-900);
             backgroundVisual.drawMode=clutterFidelity?SpriteDrawMode.Simple:SpriteDrawMode.Tiled;
             groundVisual.drawMode=SpriteDrawMode.Tiled;
             if(clutterFidelity)
@@ -260,9 +268,9 @@ namespace Biofit.GeomeTryOriginal
                 clutterBackgroundTiles.Add(backgroundVisual);
                 // Explicit Simple sprites, no Tiled/atlas border dependency. Fifteen
                 // tiles are sufficient for normal and ultrawide phone aspect ratios.
-                for(int i=1;i<15;i++)clutterBackgroundTiles.Add(Visual(transform,"cf_background",-1000));
+                for(int i=1;i<15;i++)clutterBackgroundTiles.Add(Visual(transform,backgroundFrame,-1000));
                 clutterFloorLine=ClutterRectangle("CF ground line",-800);
-                BuildClutterCeilings(d);
+                BuildClutterCeilings(d,slot);
             }
             GameObject tile=Resources.Load<GameObject>("Prefabs/Decors/TilePrefab");
             GameObject spike=Resources.Load<GameObject>("Prefabs/Decors/SpikePrefab");
@@ -458,7 +466,7 @@ namespace Biofit.GeomeTryOriginal
             sr.transform.position=new Vector3(x,y,0f);
             sr.transform.localScale=new Vector3(width,height,1f);
         }
-        private void BuildClutterCeilings(Data d)
+        private void BuildClutterCeilings(Data d,int slot)
         {
             // GD automatically supplies a floor/ceiling for vehicle passages.
             // The source has no explicit ceiling object. Heights of 300/240 GD
@@ -473,7 +481,7 @@ namespace Biofit.GeomeTryOriginal
                 var p=portals[i];
                 if(p.kind=="cubePortal")continue;
                 // Restrict virtual ceilings to the three original transition records.
-                if(p.index!=1597 && p.index!=2040 && p.index!=2889)continue;
+                if(slot==4 ? p.index!=855 : (p.index!=1597 && p.index!=2040 && p.index!=2889))continue;
                 float start=WorldX(p.xGD),end=WorldX(portals[i+1].xGD);
                 if(end<=start)continue;
                 float y=floorY+(p.kind=="ballPortal"?240f:300f)/Unit;
