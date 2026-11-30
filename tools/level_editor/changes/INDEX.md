@@ -29,3 +29,5 @@ El usuario aportó captura de PowerShell: HEAD local/remoto ffa907d, diff versio
 - [BIOFIT_level_1_20261130_185238.json](BIOFIT_level_1_20261130_185238.json) — ranura 1; 92 ediciones, 160 altas, 123 bajas; base 8c7adbe0f89959dcf86b89e70c10ed62f084ebbb2407420a56a4ffb159798f0f; objetivo b62ce1a122de7ed75087212565dd14dd9b9343828dcfa96411de17082767ed6f. Edición experimental desde BIOFIT Level Editor; validación de jugabilidad pendiente.
 
 - [BIOFIT_level_1_20261130_194924.json](BIOFIT_level_1_20261130_194924.json) — ranura 1; 135 ediciones, 212 altas, 179 bajas; base 8c7adbe0f89959dcf86b89e70c10ed62f084ebbb2407420a56a4ffb159798f0f; objetivo 2a4106842e1be7ed2448a2dccbd04f82bc08fb02b0bf2f594d4b435c1dbfa2ea. Edición experimental desde BIOFIT Level Editor; validación de jugabilidad pendiente.
+
+- [BIOFIT_level_1_20261130_203029.json](BIOFIT_level_1_20261130_203029.json) — ranura 1; 137 ediciones, 231 altas, 191 bajas; base 8c7adbe0f89959dcf86b89e70c10ed62f084ebbb2407420a56a4ffb159798f0f; objetivo 50807a0c80241606f92061dfee4d2045d8e1e57560bfc1f093ce6ed0f3401478. Edición experimental desde BIOFIT Level Editor; validación de jugabilidad pendiente.
