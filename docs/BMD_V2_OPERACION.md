@@ -1,3 +1,5 @@
+> **HISTÓRICO — 01/12/2026:** BMD V2 y GFA interactivos ya no están disponibles en V6.7 FINAL. Ver [CONSOLIDACION_V67.md](CONSOLIDACION_V67.md). No seguir los pasos de activación, recuperación ni descarga de TRACE para jugar o grabar normalmente. Se conserva el protocolo de investigación para futuras tareas explícitas, no como flujo vigente.
+
 # BMD V2 — candidato experimental, 1 diciembre 2026
 Rama V6.7. Base 729d06d. Usuario solicitó simplificar interfaz, grabación automática fiable, velocidad de descarga y ajuste de pantalla.
 - Menú principal BMD: cuatro bits, aplicar perfil, GFA ON/OFF, estado bilateral/sincronización, herramientas avanzadas. Avanzadas: consulta, perfil 0, TRACE manual (inicio/congelación/descarga), recuperación GFA, exportación individual, cancelación, montaje/duración y modo paralelo. GFA OFF por defecto hasta que el usuario lo active; preferencia persistente. Montaje predeterminado TOBILLOS; OFF permite registro convencional. El perfil no cambia automáticamente.

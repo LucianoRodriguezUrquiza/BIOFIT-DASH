@@ -1,3 +1,5 @@
+> **Estado 01/12/2026:** protocolo de investigación opcional, no requisito para continuar el diseño de niveles. La versión final de etapa utiliza perfil 15 fijo y CSV Unity; GFA/RAW no están habilitados en la APK normal. Si se necesita adquisición inercial completa, diseñar un ensayo específico en una versión de investigación separada. Ver [CONSOLIDACION_V67.md](CONSOLIDACION_V67.md).
+
 # Plan de validación y calibración de trackers — propuesta 28/11/2026
 No constituye calibración ejecutada ni autorización para modificar el detector. Objetivo: mejorar fiabilidad con evidencia física y reproducible, mantener DASH V6.6 y FW229 de referencia.
 

@@ -1,3 +1,18 @@
+# BIOFIT DASH — V6.7 FINAL · referencia funcional (01/12/2026)
+
+**Cierre de etapa aprobado por el usuario el 1 de diciembre de 2026.** V6.7 sustituye V6.6 como versión de referencia para continuar el diseño de niveles. Leer primero [CONSOLIDACION_V67.md](CONSOLIDACION_V67.md) y [RELEVO_PROYECTO.md](RELEVO_PROYECTO.md). El usuario confirmó el menú corregido en Unity, la buena jugabilidad previa con perfil 15/600 ms y las pruebas locales de código y publicación; solicitó expresamente dar esta versión por final. No hay confirmación de compilación e instalación de la APK consolidada ni medición física independiente de la configuración automática en esa APK. Aceptación funcional de etapa, no certificación exhaustiva Android/BLE.
+
+- Perfil 15 fijo: umbral 0,12 g, rearme supervisado, gravedad adaptativa, aislamiento de LIFT TX. Se consulta/aplica y verifica en ambos trackers al conectar o reconectar; control BLE bloqueado hasta confirmación. FW231 de referencia, sin reflasheo.
+- Cooldowns configurables 400, 500, 600, 700, 800, 900 ms; 600 ms referencia, no valor obligatorio ni cambio de persistencia.
+- Menú BMD/GFA/RAW retirado. Registro convencional y exportación de un único CSV maestro de Unity con SHA-256; sin descarga de firmware. Bancos anteriores se congelan si activos, sin borrarlos. Código diagnóstico histórico reservado a pruebas internas.
+- Cinco niveles (Stereo Madness, Back on Track, Polargeist, Dry Out, Clutterfunk) + Resistencia; Cube/Ball/Spider y Mini Cube; seis velocidades 0.5–1.0; interfaz adaptable y Level Editor intactos.
+- Proyecto local único: `C:\Users\Capo\Documents\BIOFIT-DASH-STEREO-ORIGINAL`. No reinstalar ZIP ni sobrescribir Active.json, borradores, arte o música privados. No publicar recursos completos; solo deltas e índice mediante el publicador autorizado.
+- Prioridad: mejorar niveles, espaciado y jugabilidad corporal. No modificar firmware, físicas, detector ni perfil sin una solicitud concreta. Runner independiente.
+
+Las secciones siguientes son historial y pueden describir opciones o procedimientos que ya no están habilitados.
+
+---
+
 # Entrada vigente — V6.6
 
 [RELEVO_PROYECTO.md](RELEVO_PROYECTO.md) contiene las referencias actuales, reglas, arquitectura y tareas pendientes. V6.6 aprobada en Unity y APK; no reinstalar. Las secciones siguientes son históricas.

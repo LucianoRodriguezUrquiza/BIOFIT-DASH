@@ -39,6 +39,12 @@ class Program
    tracker.GetType().GetField("connection").SetValue(tracker,"CONECTADO - NOTIFICACIONES ACTIVAS");
   }
  }
+ static BiofitBLEMonitor Research()
+ {
+  var m=new BiofitBLEMonitor();
+  typeof(BiofitBLEMonitor).GetField("diagnosticResearchMode",Hidden).SetValue(m,true);
+  return m;
+ }
  static async Task Main()
  {
   string root=Path.Combine(Path.GetTempPath(),"biofit-raw-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
@@ -72,8 +78,11 @@ class Program
    var noAck=new BiofitRawLink(new Characteristic(),new Characteristic{NoAck=true});
    failed=false;try { await noAck.SetAsync(false,null); }catch(OperationCanceledException){failed=true;}
    Check(failed,"write completion without firmware ACK is not successful STREAM0");
-   // Real receiver integration: RAW never enters pending gameplay packets.
-   var m=new BiofitBLEMonitor();var lr=new Characteristic();var rr=new Characteristic();var lc=new Characteristic();var rconf=new Characteristic();
+   // Production mode must never start the retired RAW stream.
+   var normal=new BiofitBLEMonitor();normal.ToggleRawCapture();await normal.SetRawCaptureAsync(true);
+   Check(!normal.RawActive&&normal.RawStatus.Contains("Registro convencional"),"production RAW disabled");
+   // Historical research-only receiver integration: RAW never enters pending gameplay packets.
+   var m=Research();var lr=new Characteristic();var rr=new Characteristic();var lc=new Characteristic();var rconf=new Characteristic();
    ConnectForTest(m,new BiofitRawLink(lr,lc),new BiofitRawLink(rr,rconf));
    m.ToggleRawCapture();
    Check(!m.RawActive && m.RawStatus.Contains("primero pulse INICIAR") &&
@@ -116,8 +125,8 @@ class Program
    Check(recorded.Valid==24002 && recorded.QueueDropped==0 && recorded.File.Rejected==0,"all stress RAW retained; stale callback excluded");
    Check(m.ExportGameCapture(),"export primary and RAW");
    Check(File.Exists(Path.Combine(root,"BiofitEditorExports",Path.GetFileName(rawPath))),"RAW filename distinct in Downloads equivalent");
-   var reopened=new BiofitBLEMonitor();Check(reopened.ExportGameCapture(),"restart finds main plus matching RAW");
-   var interrupted=new BiofitBLEMonitor();var ir=new Characteristic();var jr=new Characteristic();var ic=new Characteristic();var jc=new Characteristic();
+   var reopened=Research();Check(reopened.ExportGameCapture(),"restart finds main plus matching RAW");
+   var interrupted=Research();var ir=new Characteristic();var jr=new Characteristic();var ic=new Characteristic();var jc=new Characteristic();
    ConnectForTest(interrupted,new BiofitRawLink(ir,ic),new BiofitRawLink(jr,jc));
    interrupted.StartGameCapture();await interrupted.SetRawCaptureAsync(true);
    var packetType=typeof(BiofitBLEMonitor).GetNestedType("Packet",BindingFlags.NonPublic);

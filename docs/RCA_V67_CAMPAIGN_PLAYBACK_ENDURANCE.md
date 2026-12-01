@@ -1,3 +1,5 @@
+> **Cierre 01/12/2026:** V6.7 FINAL aceptada por el usuario como referencia de trabajo; ver [CONSOLIDACION_V67.md](CONSOLIDACION_V67.md). Esta RCA conserva la secuencia histórica de decisiones y entregas. El patrón vigente de resistencia es alternado 1/2 a 9.75 unidades; la configuración vigente es perfil 15 fijo y CSV convencional, no BMD interactivo. No repetir instaladores ni sustituir recursos locales ya editados.
+
 # V6.7 — candidato experimental (29/11/2026)
 Base V6.6 aprobada 1543116, HEAD documental 97afe78. Solicitud: Dry Out y Clutterfunk en slots 4/5, menú nuevo, factor 0.5–1.0 y resistencia infinita.
 - Mapas 1–3, firmware, BLE, gravedad, fuerzas, velocidades de simulación y fixedDeltaTime se conservan. Time.timeScale = 1.5 × factor, con restauración en spawn/respawn y salida; música del nivel y práctica con pitch relativo. Cooldown y BMD siguen en tiempo real. Física espacial ideal conservada; no equivalencia bit a bit demostrada en Unity.
