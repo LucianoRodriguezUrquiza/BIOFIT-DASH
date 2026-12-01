@@ -36,7 +36,7 @@ public sealed partial class BiofitBLEMonitor
     public string GfaCaptureIssue {get;private set;}="";
     public bool GfaReadyForGameplay=>!GameCaptureActive||!BmdAutoEnabled||
         (autoAcceptMarkers&&autoArmedL&&autoArmedR&&left.generation==autoGenL&&right.generation==autoGenR&&BothTrackersConnected&&ClockAlignmentReady);
-    public bool GfaRetryCurrent=>BmdAutoPending&&!string.IsNullOrEmpty(SavedCapturePath)&&autoOwner==SavedCapturePath;
+    public bool GfaRetryCurrent=>diagnosticResearchMode&&BmdAutoPending&&!string.IsNullOrEmpty(SavedCapturePath)&&autoOwner==SavedCapturePath;
     public string GfaStartBlockReason
     {
         get
@@ -205,6 +205,34 @@ public sealed partial class BiofitBLEMonitor
             {
                 bmdVerified=false;bmdUncertain=true;
                 BiofitBmdProtocol.Profile lp=default,rp=default;
+                if(!diagnosticResearchMode)
+                {
+                    // Freeze any recording left by a previous APK. Retain the old
+                    // session token and samples; never arm, erase or download it.
+                    bool fast=BmdFastTrace;
+                    foreach(var link in new[]{l,r})
+                    {
+                        await link.Batch(async x=>{
+                            if(fast)
+                            {
+                                var old=await x.AutoCommand("D,A",token);
+                                if(old.Armed)
+                                {
+                                    var stopped=await x.AutoCommand("D,A,0",token);
+                                    if(stopped.Armed||stopped.Token!=old.Token)
+                                        throw new IOException("No se pudo detener GFA previo");
+                                }
+                            }
+                            var trace=await x.TraceCommand("D,T",token,fast);
+                            if(trace.State==1)
+                            {
+                                var stopped=await x.TraceCommand("D,T,0",token,fast);
+                                if(stopped.State==1)throw new IOException("No se pudo detener TRACE previo");
+                            }
+                        },token);
+                        CheckBmdConnection(l,r,lg,rg,token);
+                    }
+                }
                 // Read both first. Unique token per tracker; never overwrite a pending request.
                 await l.Batch(async x=>lp=await x.GetProfile(token),token);
                 await r.Batch(async x=>rp=await x.GetProfile(token),token);
@@ -591,6 +619,7 @@ public sealed partial class BiofitBLEMonitor
     }
     public void ExportBmdTrace()
     {
+        if(!diagnosticResearchMode)return;
         if(!BmdBusy&&!GameCaptureActive&&!CaptureSaving&&string.IsNullOrEmpty(BmdTracePath)&&!string.IsNullOrEmpty(SavedCapturePath))
         {
             string folder=Path.Combine(Application.persistentDataPath,"BMD");

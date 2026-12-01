@@ -20,7 +20,7 @@ assert "m_Name: BIOFIT VR Stick X" in axes and "m_Name: BIOFIT VR Stick Y" in ax
 assert "m_Name: BIOFIT VR Stick X" in axes and "type: 2" in axes
 
 assert "if (scene == Settings && (cooldownPage || joystickPage))" in ux
-main_settings=ux[ux.index("private void BuildSettings()"):ux.index("private void BuildBmd()")]
+main_settings=ux[ux.index("private void BuildSettings()"):ux.index("private void BuildJoystickDiagnostics()")]
 assert 'SettingsButton("Abrir joystick",tools,"JOYSTICK"' in main_settings
 assert 'cooldownPage=false;joystickPage=true;BuildScreen(Settings);' in main_settings
 assert 'new Vector2(.5f,.39f),new Vector2(400,68)' in main_settings

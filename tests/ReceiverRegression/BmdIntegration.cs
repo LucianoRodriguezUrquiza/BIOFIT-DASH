@@ -122,7 +122,15 @@ static class BmdIntegration
         m.GfaAttempt("test");m.GfaDeath("test","Cube",1,1,2,false,0);
         Check(m.FinishAndExportCapture(),"fixed capture finish");await m.FinishAndExportCompletion;
         Check(!m.ExportBusy&&m.ExportStatus.StartsWith("EDITOR: 1")&&BiofitCaptureArchive.VerifyFileStreaming(m.SavedCapturePath),"only master exported");
-        Check(l.BlockRequests==0&&r.BlockRequests==0&&l.AutoToken==123&&l.Marks.Count==0,"previous bank untouched; no firmware download");
+        Check(l.BlockRequests==0&&r.BlockRequests==0&&!l.Armed&&l.AutoToken==123&&l.Marks.Count==0,"previous bank frozen without deletion; no firmware download");
+        // Existing companion archives must not be silently reexported.
+        string folder=System.IO.Path.Combine(UnityEngine.Application.persistentDataPath,"BMD");
+        System.IO.Directory.CreateDirectory(folder);
+        string previous=System.IO.Path.Combine(folder,System.IO.Path.GetFileNameWithoutExtension(m.SavedCapturePath)+"_TRACE_GFA_previous.csv");
+        System.IO.File.Copy(m.SavedCapturePath,previous,true);
+        var export=typeof(BiofitBLEMonitor).GetMethod("RequestExportAsync",Private);
+        await (Task)export.Invoke(m,new object[]{false,m.SavedCapturePath});
+        Check(m.ExportStatus.StartsWith("EDITOR: 1")&&System.IO.File.Exists(previous),"reexport only master; previous archive retained");
         Check(System.IO.File.ReadAllText(m.SavedCapturePath).Contains("GAMEPLAY_FAILURE"),"death diagnostic retained");
         Console.WriteLine("PASS fixed profile 15: partial apply recovery, conventional CSV only, old bank preserved");
     }

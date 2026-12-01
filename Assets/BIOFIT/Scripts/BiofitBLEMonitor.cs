@@ -713,7 +713,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
         }
         string mainStatus=BiofitAndroidExport.LastStatus;
         string rawPath=System.IO.Path.Combine(Application.persistentDataPath,"RawCaptures",System.IO.Path.GetFileNameWithoutExtension(SavedCapturePath)+"_RAW.csv");
-        if(System.IO.File.Exists(rawPath))
+        if(diagnosticResearchMode&&System.IO.File.Exists(rawPath))
         {
             if(!BiofitAndroidExport.Open(rawPath)) { CaptureFileStatus=mainStatus+"; ERROR exportando RAW: "+BiofitAndroidExport.LastError;return false; }
             CaptureFileStatus=mainStatus+" + RAW guardado";
