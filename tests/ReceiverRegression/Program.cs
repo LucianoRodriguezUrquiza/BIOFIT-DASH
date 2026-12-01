@@ -20,8 +20,13 @@ class Program {
  static void Read(BiofitBLEMonitor m,byte[] b,double t,bool status=false) {
   typeof(BiofitBLEMonitor).GetMethod(status?"ReadStatus":"ReadEvent",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(m,new[]{Wrap(b,t,status)});
  }
+ static BiofitBLEMonitor ResearchMonitor() {
+  var m=new BiofitBLEMonitor();
+  typeof(BiofitBLEMonitor).GetField("diagnosticResearchMode",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(m,true);
+  return m;
+ }
  static void CycleIntegration() {
-  var m=new BiofitBLEMonitor();int pairs=0;m.BilateralJumpCandidate+=g=>pairs++;
+  var m=ResearchMonitor();int pairs=0;m.BilateralJumpCandidate+=g=>pairs++;
   var flags=BindingFlags.Instance|BindingFlags.NonPublic;
   foreach(string side in new[]{"left","right"}){
    var tracker=typeof(BiofitBLEMonitor).GetField(side,flags).GetValue(m);
@@ -63,7 +68,7 @@ class Program {
   Check(BiofitCaptureArchive.Verify(csv),"new event type preserves archive contract");
  }
  static void Main() {
-  var m=new BiofitBLEMonitor(); int solo=0,pairs=0;
+  var m=ResearchMonitor(); int solo=0,pairs=0;
   m.AnkleUpCandidate+=(a,b,c)=>solo++;m.BilateralJumpCandidate+=g=>pairs++;
   Check(m.StartGameCapture(),"capture starts");
   double now=Stopwatch.GetTimestamp()/(double)Stopwatch.Frequency;
@@ -91,11 +96,11 @@ class Program {
   Check(m.StopGameCapture(),"stop requested"); m.CaptureCompletion.GetAwaiter().GetResult();
   Check(m.CopyGameCapture(),"export finishes");
   Check(UnityEngine.GUIUtility.systemCopyBuffer.Contains("RECHAZO_ANTIGUO")&&UnityEngine.GUIUtility.systemCopyBuffer.Contains("RECHAZO_SECUENCIA"),"CSV keeps rejection reasons");
-  var cold=new BiofitBLEMonitor();cold.AnkleUpCandidate+=(a,b,c)=>solo++;
+  var cold=ResearchMonitor();cold.AnkleUpCandidate+=(a,b,c)=>solo++;
   Read(cold,Packet(1,false,1,1),now);
   Check(solo==2&&cold.RejectedEvents==1,"no STATUS cannot jump");
   // Actual bounded callback queue + disconnect epoch invalidation in Update().
-  var q=new BiofitBLEMonitor(); int qActions=0; q.AnkleUpCandidate+=(a,b,c)=>qActions++;
+  var q=ResearchMonitor(); int qActions=0; q.AnkleUpCandidate+=(a,b,c)=>qActions++;
   var enqueue=typeof(BiofitBLEMonitor).GetMethod("Enqueue",BindingFlags.Instance|BindingFlags.NonPublic);
   var update=typeof(BiofitBLEMonitor).GetMethod("Update",BindingFlags.Instance|BindingFlags.NonPublic);
   for(int i=0;i<1100;i++) enqueue.Invoke(q,new[]{Wrap(Packet(1,false,(ushort)i,100),now)});
@@ -140,7 +145,7 @@ class Program {
   capture.FinishGame(6200);
   Check(capture.Csv.Contains("SOLO_DER_DESCARTADO_UMBRAL"),"solo rejection retained");
   Check(capture.DroppedRows>0 && BiofitCaptureArchive.Verify(BiofitCaptureArchive.Build(capture.Csv,"stress")),"bounded large archive verified with drop count");
-  var telemetry=new BiofitBLEMonitor();telemetry.StartGameCapture();
+  var telemetry=ResearchMonitor();telemetry.StartGameCapture();
   var readTransport=typeof(BiofitBLEMonitor).GetMethod("ReadTransport",BindingFlags.Instance|BindingFlags.NonPublic);
   var page=new byte[20];page[0]=2;page[1]=1;page[3]=0xec;
   BitConverter.GetBytes((short)-125).CopyTo(page,12);BitConverter.GetBytes((short)-80).CopyTo(page,14);
@@ -162,7 +167,7 @@ class Program {
     System.IO.File.WriteAllText(damaged,"truncated");
     System.IO.File.SetLastWriteTimeUtc(damaged,DateTime.UtcNow.AddSeconds(30));
     UnityEngine.Application.persistentDataPath=recoverDir;
-    var restarted=new BiofitBLEMonitor();
+    var restarted=ResearchMonitor();
     Check(restarted.ExportGameCapture() && restarted.SavedCapturePath==good,
           "ARCHIVO after restart recovers most recent valid private session");
     Check(restarted.CopyGameCapture() &&
@@ -171,7 +176,7 @@ class Program {
     Check(!BiofitCaptureArchive.FindNewestValid(System.IO.Path.Combine(recoverDir,"missing")).Contains(".csv"),
           "no phantom recovered archive");
     System.IO.File.Delete(good);
-    Check(!new BiofitBLEMonitor().ExportGameCapture(),
+    Check(!ResearchMonitor().ExportGameCapture(),
           "damaged latest archive not exported after restart");
   }
   finally {
@@ -183,7 +188,7 @@ class Program {
   string obstructed=System.IO.Path.GetTempFileName();
   try {
     UnityEngine.Application.persistentDataPath=obstructed; // existing file, not directory
-    var failed=new BiofitBLEMonitor();
+    var failed=ResearchMonitor();
     Check(failed.StartGameCapture(),"failure test capture starts");
     Check(failed.StopGameCapture(),"asynchronous failure close requested");
     failed.CaptureCompletion.GetAwaiter().GetResult();
@@ -202,7 +207,7 @@ class Program {
   System.IO.Directory.CreateDirectory(combinedDir);
   try {
     UnityEngine.Application.persistentDataPath=combinedDir;
-    var combined=new BiofitBLEMonitor();
+    var combined=ResearchMonitor();
     Check(!combined.FinishAndExportCapture(),"combined rejects idle");
     Check(combined.StartGameCapture(),"combined starts");
     float startTime=UnityEngine.Time.realtimeSinceStartup;

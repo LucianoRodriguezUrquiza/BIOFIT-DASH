@@ -181,7 +181,7 @@ for screen_w, screen_h in [(1280, 720), (2400, 1080), (800, 600),
     assert scale * 1600 <= virtual_w + 1e-7
     assert scale * 900 <= 900 + 1e-7
 # 7. Modular settings; panels and footer fit the safe stage.
-settings_ui=ui[ui.index("private void BuildSettings()"):ui.index("private void BuildBmd()")]
+settings_ui=ui[ui.index("private void BuildSettings()"):ui.index("private void BuildJoystickDiagnostics()")]
 assert 'Resources.Load<Texture2D>("BiofitUi/SettingsMenu/settings_menu_bg")' in settings_ui
 for absent in ("ArcadeCorners(", "ArcadeLogo(", "BILATERAL LEGACY", "DETECCIÓN DE MOVIMIENTOS", "FPS medicion"):
     assert absent not in settings_ui
@@ -199,7 +199,7 @@ assert 'MenuText("Titulo de ajustes"' in settings_ui
 assert 'size-new Vector2(26,24)' in ui
 assert 508-26-16>0 and 70-24-8>0
 assert 400-26-16>0 and 68-24-8>0
-for token in ("StartGameCapture()", "FinishAndExportCapture()", "ToggleRawCapture()", "MarkVideoSync()", "RequestExport(saf)", "m.CaptureElapsedSeconds", "m.LeftTrackerConnected", "m.RightTrackerConnected", "m.CaptureSyncCount"):
+for token in ("StartGameCapture()", "FinishAndExportCapture()", "MarkVideoSync()", "RequestExport(saf)", "m.CaptureElapsedSeconds", "m.LeftTrackerConnected", "m.RightTrackerConnected", "m.CaptureSyncCount"):
     assert token in ui,token
 monitor=(root/"Assets/BIOFIT/Scripts/BiofitBLEMonitor.cs").read_text()
 combined=monitor[monitor.index("public bool FinishAndExportCapture()"):monitor.index("public void OnBiofitExportResult(")]
@@ -213,7 +213,7 @@ assert "frame.gameObject.AddComponent<BiofitSettingsButtonFeedback>()" in ui
 for token in ["IPointerDownHandler", "IPointerUpHandler", "IPointerExitHandler",
               "Time.unscaledDeltaTime", "Vector3.one * .92f", "1.04f"]:
     assert token in press, token
-for action in ["StartCapture", "CapturePrimaryAction", "ToggleRawCapture", "MarkSync", "ExportCapture"]:
+for action in ["StartCapture", "CapturePrimaryAction", "MarkSync", "ExportCapture"]:
     assert ("private void " + action + "(") in ui, action
 assert "commandFeedbackLabel.text = message;" in ui
 assert '"SYNC NO MARCADO · INICIÁ REGISTRO"' in ui

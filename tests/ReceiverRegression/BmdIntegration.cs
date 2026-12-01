@@ -81,9 +81,16 @@ static class BmdIntegration
         while(m.BmdBusy&&timeout.Elapsed.TotalSeconds<10)await Task.Delay(5);
         Check(!m.BmdBusy,"operation completion");
     }
+    static BiofitBLEMonitor Research()
+    {
+        var m=new BiofitBLEMonitor();
+        typeof(BiofitBLEMonitor).GetField("diagnosticResearchMode",Private).SetValue(m,true);
+        return m;
+    }
     public static async Task Run()
     {
-        var m=new BiofitBLEMonitor();var l=new TrackerConfig(1);var r=new TrackerConfig(2);
+        await FixedProfile();
+        var m=Research();var l=new TrackerConfig(1);var r=new TrackerConfig(2);
         Attach(m,l,r,230);
         await Legacy(m,l,r);
         await Automatic();
@@ -98,6 +105,26 @@ static class BmdIntegration
             tracker.GetType().GetField("firmwareVersion").SetValue(tracker,version);
             typeof(BiofitBLEMonitor).GetField(side+"Bmd",Private).SetValue(m,new BiofitBmdLink(side=="left"?l:r));
         }
+    }
+    static async Task FixedProfile()
+    {
+        var m=new BiofitBLEMonitor();var l=new TrackerConfig(1){Active=6,Target=6,Armed=true,AutoToken=123};var r=new TrackerConfig(2){FailProfile=true};Attach(m,l,r,231);
+        var update=typeof(BiofitBLEMonitor).GetMethod("BmdAutoQuery",Private);
+        update.Invoke(m,null);await Idle(m);
+        Check(m.BmdControlBlocked&&!m.FixedProfileReady&&!m.CanStartCapture,"fixed profile partial fails closed");
+        r.FailProfile=false;
+        typeof(BiofitBLEMonitor).GetField("nextProfileRetry",Private).SetValue(m,0d);
+        update.Invoke(m,null);await Idle(m);
+        Check(m.FixedProfileReady&&l.Active==15&&r.Active==15&&!m.BmdControlBlocked,"automatic bilateral 15 readback");
+        m.ToggleBmdAuto();m.RequestBmd("profile",0);m.RequestBmd("start");
+        Check(!m.BmdAutoEnabled&&!m.BmdBusy&&l.Active==15,"research controls inaccessible");
+        Sync(m);Check(m.StartGameCapture(),"fixed capture begins");
+        m.GfaAttempt("test");m.GfaDeath("test","Cube",1,1,2,false,0);
+        Check(m.FinishAndExportCapture(),"fixed capture finish");await m.FinishAndExportCompletion;
+        Check(!m.ExportBusy&&m.ExportStatus.StartsWith("EDITOR: 1")&&BiofitCaptureArchive.VerifyFileStreaming(m.SavedCapturePath),"only master exported");
+        Check(l.BlockRequests==0&&r.BlockRequests==0&&l.AutoToken==123&&l.Marks.Count==0,"previous bank untouched; no firmware download");
+        Check(System.IO.File.ReadAllText(m.SavedCapturePath).Contains("GAMEPLAY_FAILURE"),"death diagnostic retained");
+        Console.WriteLine("PASS fixed profile 15: partial apply recovery, conventional CSV only, old bank preserved");
     }
     static async Task Legacy(BiofitBLEMonitor m,TrackerConfig l,TrackerConfig r)
     {
@@ -136,7 +163,7 @@ static class BmdIntegration
     }
     static async Task Unified()
     {
-        var m=new BiofitBLEMonitor();var l=new TrackerConfig(1);var r=new TrackerConfig(2);Attach(m,l,r,231);
+        var m=Research();var l=new TrackerConfig(1);var r=new TrackerConfig(2);Attach(m,l,r,231);
         m.RequestBmd("query");await Idle(m);m.ToggleBmdAuto();Sync(m);
         Check(m.StartGameCapture(),"unified start");await AutoTask(m);
         Check(m.GfaReadyForGameplay,"unified armed");
@@ -157,7 +184,7 @@ static class BmdIntegration
     }
     static async Task Automatic()
     {
-        var m=new BiofitBLEMonitor();var l=new TrackerConfig(1);var r=new TrackerConfig(2){FailSecondMark=true};Attach(m,l,r,231);
+        var m=Research();var l=new TrackerConfig(1);var r=new TrackerConfig(2){FailSecondMark=true};Attach(m,l,r,231);
         m.RequestBmd("query");await Idle(m);Check(m.BmdFastTrace&&!m.BmdControlBlocked,"FW231 ready");
         m.ToggleBmdAuto();
         Check(!m.CanStartCapture&&!m.StartGameCapture(),"GFA rejects unsynchronized start");
@@ -168,7 +195,7 @@ static class BmdIntegration
         Check(m.StopGameCapture(),"stop automatic");await m.CaptureCompletion;
         Check(!l.Armed&&!r.Armed&&m.BmdAutoPending,"bank retained");
         // Restart simulation: never overwrite the unsaved bank.
-        var restart=new BiofitBLEMonitor();Attach(restart,l,r,231);restart.RequestBmd("query");await Idle(restart);
+        var restart=Research();Attach(restart,l,r,231);restart.RequestBmd("query");await Idle(restart);
         restart.ToggleBmdAuto();Sync(restart);Check(restart.StartGameCapture(),"restart capture");await AutoTask(restart);
         Check(l.Marks.Count==2&&r.Marks.Count==1&&!l.Armed&&!r.Armed,"preflight preserves old bank");
         Check(restart.StopGameCapture(),"stop restart");await restart.CaptureCompletion;

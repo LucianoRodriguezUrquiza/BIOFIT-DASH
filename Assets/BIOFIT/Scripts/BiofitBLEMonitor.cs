@@ -95,7 +95,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
     public bool RightTrackerConnected => right.connection==ConnectedLabel;
     public int LeftTrackerFirmware => LeftTrackerConnected?left.firmwareVersion:0;
     public int RightTrackerFirmware => RightTrackerConnected?right.firmwareVersion:0;
-    public bool CanStartCapture => !gameCaptureActive&&!eventCapture.Recording&&!CaptureSaving&&!ExportBusy&&!BmdBusy&&!busy&&RawOperation.IsCompleted&&string.IsNullOrEmpty(GfaStartBlockReason);
+    public bool CanStartCapture => !gameCaptureActive&&!eventCapture.Recording&&!CaptureSaving&&!ExportBusy&&!BmdBusy&&!busy&&RawOperation.IsCompleted&&string.IsNullOrEmpty(GfaStartBlockReason)&&(diagnosticResearchMode||ConnectedTrackerCount==0||(FixedProfileReady&&ClockAlignmentReady));
     public bool CanExportCapture => !gameCaptureActive&&!CaptureSaving&&!ExportBusy&&!BmdBusy;
     public Task FinishAndExportCompletion {get;private set;}=Task.CompletedTask;
 
@@ -114,6 +114,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
         rawActive ? "RAW: ON" : "RAW: OFF";
     public void ToggleRawCapture()
     {
+        if(!diagnosticResearchMode){RawStatus="Registro convencional: RAW desactivado";return;}
         if(BmdBusy||BmdAutoSession){RawStatus="RAW: BMD/GFA ocupado";return;}
         if(CaptureSaving)
         {
@@ -139,6 +140,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
     }
     public async Task SetRawCaptureAsync(bool enabled)
     {
+        if(enabled&&!diagnosticResearchMode)return;
         await rawTransition.WaitAsync();
         try
         {
@@ -210,7 +212,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
     }
     private async Task CompleteCaptureAsync()
     {
-        await FinishAutoSession();
+        if(diagnosticResearchMode)await FinishAutoSession();
         await SetRawCaptureAsync(false);
         if(rawCapture!=null)await rawCapture.FinishAsync();
         // Include final RAW quality even though gameplay recording has ended.
@@ -360,11 +362,14 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
                 if(!System.IO.File.Exists(selected) || !BiofitCaptureArchive.VerifyFileStreaming(selected))
                     throw new System.IO.InvalidDataException("CSV principal incompleto o SHA incorrecto");
                 var files=new System.Collections.Generic.List<string>{selected};
-                if(System.IO.File.Exists(raw)&&BiofitCaptureArchive.VerifyFileStreaming(raw))files.Add(raw);
-                string traceDir=System.IO.Path.Combine(root,"BMD");
-                if(System.IO.Directory.Exists(traceDir))
-                    foreach(string trace in System.IO.Directory.GetFiles(traceDir,System.IO.Path.GetFileNameWithoutExtension(selected)+"_TRACE_*.csv"))
-                        if(BiofitCaptureArchive.VerifyFileStreaming(trace))files.Add(trace);
+                if(diagnosticResearchMode)
+                {
+                    if(System.IO.File.Exists(raw)&&BiofitCaptureArchive.VerifyFileStreaming(raw))files.Add(raw);
+                    string traceDir=System.IO.Path.Combine(root,"BMD");
+                    if(System.IO.Directory.Exists(traceDir))
+                        foreach(string trace in System.IO.Directory.GetFiles(traceDir,System.IO.Path.GetFileNameWithoutExtension(selected)+"_TRACE_*.csv"))
+                            if(BiofitCaptureArchive.VerifyFileStreaming(trace))files.Add(trace);
+                }
                 return files.ToArray();
             });
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -410,7 +415,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
             if(!string.Equals(SavedCapturePath,expected,StringComparison.Ordinal)||
                 CaptureFileStatus.StartsWith("ERROR",StringComparison.Ordinal))
                 throw new System.IO.IOException("La sesion actual no se guardo correctamente");
-            if(BmdAutoPending&&autoOwner==expected)
+            if(diagnosticResearchMode&&BmdAutoPending&&autoOwner==expected)
             {
                 ExportStatus="Descargando firmware GFA de ambos trackers...";
                 await DownloadCurrentGfa(expected);
@@ -426,7 +431,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
     }
     public bool RetryCurrentGfaExport()
     {
-        if(!GfaRetryCurrent||GameCaptureActive||CaptureSaving||ExportBusy||BmdBusy)return false;
+        if(!diagnosticResearchMode||!GfaRetryCurrent||GameCaptureActive||CaptureSaving||ExportBusy||BmdBusy)return false;
         ExportBusy=true;
         ExportStatus="Recuperando GFA de la sesion actual...";
         FinishAndExportCompletion=FinishAndExportAsync(SavedCapturePath);
@@ -605,7 +610,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
         bmdShadow.Begin(PairCooldownMilliseconds,jumpDetector.MaxPairGapWindowSeconds);
         if(BmdTraceArmed&&string.IsNullOrEmpty(bmdTraceOwner))bmdTraceOwner=sessionFile.Path;
         eventCapture.RecordDiagnostic(Time.realtimeSinceStartup,0,"BMD_CAPTURE profile="+BmdMask+" verified="+bmdVerified+
-            " placement="+BmdPlacement+" traceSeconds="+BmdTraceSeconds+" fwI="+left.firmwareVersion+" fwD="+right.firmwareVersion+" build=BMD1.1_EXP");
+            " placement="+BmdPlacement+" traceSeconds="+BmdTraceSeconds+" fwI="+left.firmwareVersion+" fwD="+right.firmwareVersion+" build="+(diagnosticResearchMode?"BMD1.1_EXP":"V67_PROFILE15_CSV"));
         gLeftOn = left.movOn; gRightOn = right.movOn;
         gLeftUp = left.upImpulses; gRightUp = right.upImpulses;
         gPairs = jumpDetector.BilateralCandidates;
@@ -625,7 +630,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
         eventCapture.RecordDiagnostic(Time.realtimeSinceStartup, 0,
             "COOLDOWN_MS=" + PairCooldownMilliseconds +
             " source=INICIO_REGISTRO mode=BILATERAL_LEGACY");
-        BeginAutoSession();
+        if(diagnosticResearchMode)BeginAutoSession();
         return true;
     }
 

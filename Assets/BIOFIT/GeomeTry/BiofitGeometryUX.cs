@@ -49,8 +49,8 @@ namespace Biofit.GeomeTryOriginal
         private int lastScreenHeight = -1;
         private BiofitUiArtwork artwork;
         private TMP_Text connectionLabel;
-        private TMP_Text trackerLeftLabel,trackerRightLabel,settingsTimer,settingsDetails,settingsSystem,settingsMainText,settingsRawText,settingsCooldownText;
-        private Button settingsMainButton,settingsRawButton,settingsSyncButton,settingsReexportButton,settingsSafButton;
+        private TMP_Text trackerLeftLabel,trackerRightLabel,settingsTimer,settingsDetails,settingsSystem,settingsMainText,settingsCooldownText;
+        private Button settingsMainButton,settingsSyncButton,settingsReexportButton,settingsSafButton;
         private TMP_Text captureLabel;
         private TMP_Text statusLabel;
         private TMP_Text commandFeedbackLabel;
@@ -59,14 +59,9 @@ namespace Biofit.GeomeTryOriginal
         private TMP_Text stereoCoinHudLabel;
         private readonly Button[] cooldownOptionButtons = new Button[6];
         private bool cooldownPage;
-        private bool bmdPage,bmdAdvanced;
-        private TMP_Text bmdAutoText,bmdParallelText;
+ 
         private RawImage viewportExtension;
-        private int bmdSelected;
-        private TMP_Text bmdStatusLabel,bmdSelectedLabel,bmdPauseLabel;
-        private RectTransform bmdProgressFill;
-        private readonly Button[] bmdOptions=new Button[4];
-        private float bmdRefreshAt;
+ 
         // Discovery only: listen to legacy Unity input while the Joystick diagnostic
         // page is open. No gameplay binding is changed until Android HID codes are known.
         private Button connectTrackersButton;
@@ -179,7 +174,7 @@ namespace Biofit.GeomeTryOriginal
         {
             if (scene.name != Settings)
             {
-                bmdPage = false;
+ 
                 cooldownPage = false;
                 joystickPage = false;
             }
@@ -230,10 +225,7 @@ namespace Biofit.GeomeTryOriginal
                 Time.unscaledTime >= commandFeedbackUntil)
                 commandFeedbackLabel.text = "";
 
-            if(currentScene==Settings && bmdPage && Time.unscaledTime>=bmdRefreshAt)
-            {bmdRefreshAt=Time.unscaledTime+.4f;RefreshBmd();}
-            if(paused&&bmdPauseLabel!=null&&Time.unscaledTime>=bmdRefreshAt)
-            {bmdRefreshAt=Time.unscaledTime+.4f;var m=GetMonitor();bmdPauseLabel.text=m==null?"BMD no disponible":m.BmdStatus;}
+ 
             if (currentScene == Settings && joystickPage)
                 RefreshJoystickDiagnostics();
             if (currentScene == Settings && statusLabel != null &&
@@ -345,8 +337,7 @@ namespace Biofit.GeomeTryOriginal
         {
             currentScene = sceneName;
             speedDialog=null;
-            bmdStatusLabel=null;bmdSelectedLabel=null;bmdPauseLabel=null;
-            for(int i=0;i<bmdOptions.Length;i++)bmdOptions[i]=null;
+ 
             statusLabel = null;
             commandFeedbackLabel = null;
             cooldownValueLabel = null;
@@ -360,8 +351,8 @@ namespace Biofit.GeomeTryOriginal
                 cooldownOptionButtons[i] = null;
             commandFeedbackUntil = 0f;
             connectionLabel = null;
-            trackerLeftLabel=trackerRightLabel=settingsTimer=settingsDetails=settingsSystem=settingsMainText=settingsRawText=settingsCooldownText=null;
-            settingsMainButton=settingsRawButton=settingsSyncButton=settingsReexportButton=settingsSafButton=null;
+            trackerLeftLabel=trackerRightLabel=settingsTimer=settingsDetails=settingsSystem=settingsMainText=settingsCooldownText=null;
+            settingsMainButton=settingsSyncButton=settingsReexportButton=settingsSafButton=null;
             captureLabel = null;
             connectTrackersButton = null;
             selectorContentRoot = null;
@@ -380,7 +371,7 @@ namespace Biofit.GeomeTryOriginal
             if (canvas != null) Destroy(canvas.gameObject);
             canvas = null;
             viewportExtension=null;
-            bmdAutoText=bmdParallelText=null;
+ 
             canvasRoot = null;
             designStage = null;
             safeRoot = null;
@@ -425,7 +416,7 @@ namespace Biofit.GeomeTryOriginal
             Texture2D extension=sceneName==Custom?(skinBackdrop!=null?skinBackdrop:SkinBackground()):
                 sceneName==Menu&&menuV6!=null?menuV6[0]:
                 sceneName==Select?Resources.Load<Texture2D>("BiofitUi/LevelSelectV67/background"):
-                sceneName==Settings&&!bmdPage&&!cooldownPage&&!joystickPage?Resources.Load<Texture2D>("BiofitUi/SettingsMenu/settings_menu_bg"):null;
+                sceneName==Settings&&!cooldownPage&&!joystickPage?Resources.Load<Texture2D>("BiofitUi/SettingsMenu/settings_menu_bg"):null;
             if(extension!=null)
             {
                 var ext=Rect("BIOFIT extension visual",hostRect,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero);
@@ -448,8 +439,7 @@ namespace Biofit.GeomeTryOriginal
             else if (sceneName == Custom) BuildSkinSelection();
             else if (sceneName == Settings)
             {
-                if (bmdPage) BuildBmd();
-                else if (joystickPage) BuildJoystickDiagnostics();
+                if (joystickPage) BuildJoystickDiagnostics();
                 else if (cooldownPage) BuildCooldownSettings();
                 else BuildSettings();
             }
@@ -795,12 +785,7 @@ namespace Biofit.GeomeTryOriginal
             string target = scene == LevelScene ? Select : Menu;
             Action goBack = () =>
             {
-                if(scene==Settings && bmdPage)
-                {
-                    if(bmdAdvanced){bmdAdvanced=false;BuildScreen(Settings);return;}
-                    bmdPage=false;BuildScreen(Settings);
-                }
-                else if (scene == Settings && (cooldownPage || joystickPage))
+                if (scene == Settings && (cooldownPage || joystickPage))
                 {
                     cooldownPage = false;
                     joystickPage = false;
@@ -839,9 +824,7 @@ namespace Biofit.GeomeTryOriginal
         private void StartLevel(int i)
         {
             if (launchPending || i < 0 || i > MapKeys.Length || GameManager.Instance==null) return;
-            var captureMonitor=GetMonitor();
-            if(captureMonitor!=null&&!captureMonitor.GfaReadyForGameplay)
-                throw new InvalidOperationException("GFA no armado 2/2. Volve a Configuracion y finaliza el registro.");
+ 
             TextAsset map;
             if(i==MapKeys.Length) map=BiofitPlayback.EnduranceMap();
             else
@@ -995,7 +978,7 @@ namespace Biofit.GeomeTryOriginal
             Button("Cancelar velocidad",panel,"VOLVER",new Vector2(.29f,.12f),new Vector2(280,76),Vector2.zero,()=>{if(!launchPending){Destroy(speedDialog.gameObject);speedDialog=null;}},Ice,30);
             Button("Confirmar velocidad",panel,"JUGAR",new Vector2(.71f,.12f),new Vector2(320,76),Vector2.zero,()=>{
                 try{StartLevel(index);}
-                catch(Exception ex){error.text=ex is InvalidOperationException&&ex.Message.StartsWith("GFA")?ex.Message:"NO SE PUDO CARGAR EL NIVEL";Debug.LogError("BIOFIT V6.7: "+ex);}
+                catch(Exception ex){error.text="NO SE PUDO CARGAR EL NIVEL";Debug.LogError("BIOFIT V6.7: "+ex);}
             },Lime,32);
         }
 
@@ -1472,7 +1455,6 @@ namespace Biofit.GeomeTryOriginal
             }
             var heading=SettingsPanel("Titulo ajustes",canvasRoot,new Vector2(.5f,.91f),new Vector2(620,82));
             MenuText("Titulo de ajustes",heading,"CONFIGURACIÓN",new Vector2(.5f,.5f),new Vector2(600,72),Vector2.zero,48,Color.white);
-            SettingsButton("Abrir BMD",canvasRoot,"BMD",new Vector2(.90f,.91f),new Vector2(150,70),()=>{bmdPage=true;bmdAdvanced=false;cooldownPage=false;joystickPage=false;var m=GetMonitor();bmdSelected=m==null||m.BmdMask<0?0:m.BmdMask;BuildScreen(Settings);},SettingsCyan,28);
 
             var trackers=SettingsPanel("Conexion BLE",canvasRoot,new Vector2(.18f,.54f),new Vector2(440,574));
             MenuText("Seccion trackers",trackers,"CONEXIÓN WAVESHARE",new Vector2(.5f,.93f),new Vector2(424,48),Vector2.zero,28,SettingsCyan);
@@ -1496,7 +1478,7 @@ namespace Biofit.GeomeTryOriginal
 
             var tools=SettingsPanel("Herramientas configuracion",canvasRoot,new Vector2(.82f,.54f),new Vector2(440,574));
             MenuText("Titulo herramientas",tools,"HERRAMIENTAS",new Vector2(.5f,.93f),new Vector2(420,48),Vector2.zero,29,SettingsCyan);
-            settingsRawButton=SettingsButton("RAW",tools,"RAW: OFF",new Vector2(.5f,.795f),new Vector2(400,68),ToggleRawCapture,SettingsCyan,out settingsRawText);
+            MenuText("Perfil automatico",tools,"PERFIL 15 AUTOMÁTICO",new Vector2(.5f,.795f),new Vector2(400,68),Vector2.zero,25,Lime);
             settingsSyncButton=SettingsButton("SYNC",tools,"MARCAR SYNC",new Vector2(.5f,.66f),new Vector2(400,68),MarkSync,SettingsCyan);
             SettingsButton("Abrir cooldown",tools,"COOLDOWN",new Vector2(.5f,.525f),new Vector2(400,68),()=>{joystickPage=false;cooldownPage=true;BuildScreen(Settings);},SettingsCyan,out settingsCooldownText);
             SettingsButton("Abrir joystick",tools,"JOYSTICK",new Vector2(.5f,.39f),new Vector2(400,68),()=>{cooldownPage=false;joystickPage=true;BuildScreen(Settings);},SettingsCyan);
@@ -1506,63 +1488,6 @@ namespace Biofit.GeomeTryOriginal
             settingsSystem=MenuText("Estado sistema",footer,"",new Vector2(.5f,.68f),new Vector2(1430,48),Vector2.zero,25,Color.white);
             commandFeedbackLabel=MenuText("Confirmacion boton",footer,"",new Vector2(.5f,.27f),new Vector2(1430,38),Vector2.zero,23,SettingsCyan);
             RefreshBleStatus();
-        }
-
-        private void BuildBmd()
-        {
-            Fill("BMD fondo",canvasRoot,new Color32(7,23,38,255));
-            for(int k=0;k<bmdOptions.Length;k++)bmdOptions[k]=null;
-            Text("BMD titulo",canvasRoot,bmdAdvanced?"BMD V2.0 · HERRAMIENTAS AVANZADAS":"BMD V2.0 · BIOFIT MOTION DIAGNOSTICS",new Vector2(.5f,.91f),new Vector2(1200,65),Vector2.zero,36,Lime);
-            bmdStatusLabel=Text("BMD estado",canvasRoot,"",new Vector2(.5f,.765f),new Vector2(1380,170),Vector2.zero,22,Color.white);
-            var progress=Rect("BMD progreso",canvasRoot,new Vector2(.5f,.65f),new Vector2(1100,12),Vector2.zero);
-            Fill("BMD pista",progress,new Color32(22,35,57,255));
-            bmdProgressFill=Fill("BMD avance",progress,Lime);bmdProgressFill.anchorMax=new Vector2(0,1);
-            bmdSelectedLabel=Text("BMD seleccion",canvasRoot,"",new Vector2(.5f,.605f),new Vector2(1280,42),Vector2.zero,23,Lime);
-            if(!bmdAdvanced)
-            {
-                string[] labels={"UMBRAL 0,12 g","REARME SUPERVISADO","GRAVEDAD ADAPTATIVA","AISLAR LIFT TX"};
-                for(int k=0;k<4;k++){
-                    int bit=1<<k;
-                    bmdOptions[k]=Button("BMD opcion "+bit,canvasRoot,labels[k],new Vector2(.25f+(k%2)*.5f,.51f-(k/2)*.10f),new Vector2(675,68),Vector2.zero,()=>{var m=GetMonitor();if(m==null||m.BmdBusy||m.GameCaptureActive||m.ExportBusy)return;bmdSelected^=bit;RefreshBmd();},Ice,24);
-                }
-                Button("BMD aplicar",canvasRoot,"APLICAR PERFIL",new Vector2(.5f,.30f),new Vector2(670,75),Vector2.zero,()=>BmdAction(1),Lime,28);
-                SettingsButton("BMD auto",canvasRoot,"GFA AUTO",new Vector2(.5f,.19f),new Vector2(670,72),()=>{GetMonitor()?.ToggleBmdAuto();RefreshBmd();},SettingsCyan,out bmdAutoText,24);
-                Button("BMD avanzadas",canvasRoot,"HERRAMIENTAS AVANZADAS",new Vector2(.5f,.075f),new Vector2(670,65),Vector2.zero,()=>{bmdAdvanced=true;BuildScreen(Settings);},Ice,22);
-            }
-            else
-            {
-                string[] commands={"CONSULTAR TRACKERS","RESTAURAR PERFIL 0","INICIAR TRACE MANUAL","CONGELAR TRACE MANUAL","DESCARGAR TRACE MANUAL","RECUPERAR GFA","EXPORTAR TRACE GUARDADO","CANCELAR OPERACION"};
-                int[] actions={0,2,3,4,8,9,6,7};
-                for(int k=0;k<commands.Length;k++){
-                    int action=actions[k];
-                    Button("BMD avanzado "+k,canvasRoot,commands[k],new Vector2(.25f+(k%2)*.5f,.51f-(k/2)*.10f),new Vector2(675,66),Vector2.zero,()=>BmdAction(action),Ice,22);
-                }
-                Button("BMD duracion",canvasRoot,"DURACION TRACE",new Vector2(.20f,.075f),new Vector2(375,60),Vector2.zero,()=>{GetMonitor()?.CycleBmdDuration();RefreshBmd();},Ice,18);
-                Button("BMD montaje",canvasRoot,"UBICACION SENSOR",new Vector2(.50f,.075f),new Vector2(375,60),Vector2.zero,()=>{GetMonitor()?.CycleBmdPlacement();RefreshBmd();},Ice,18);
-                SettingsButton("BMD paralelo",canvasRoot,"DESCARGA PARALELA",new Vector2(.80f,.075f),new Vector2(375,60),()=>{GetMonitor()?.ToggleBmdParallel();RefreshBmd();},SettingsCyan,out bmdParallelText,18);
-            }
-            RefreshBmd();
-        }
-        private void BmdAction(int action)
-        {
-            var m=GetMonitor();if(m==null)return;
-            switch(action){case 0:m.RequestBmd("query");break;case 1:m.RequestBmd("profile",bmdSelected);break;case 2:bmdSelected=0;m.RequestBmd("profile",0);break;case 3:m.RequestBmd("start");break;case 4:m.RequestBmd("freeze");break;case 5:m.RequestBmd((m.BmdAutoEnabled||m.BmdAutoPending)?"autoDownloadExport":"downloadExport");break;case 6:m.ExportBmdTrace();break;case 7:m.CancelBmd();break;case 8:m.RequestBmd("downloadExport");break;case 9:m.RequestBmd("autoDownloadExport");break;}
-            RefreshBmd();
-        }
-        private void RefreshBmd()
-        {
-            var m=GetMonitor();
-            if(bmdStatusLabel!=null)bmdStatusLabel.text=m==null?"Receptor no disponible":m.BmdTrackerSummary+"\n"+m.ConnectedTrackerCount+"/2 · RELOJES "+(m.ClockAlignmentReady?"SINCRONIZADOS":"PENDIENTES")+" · "+m.BmdDetectorSummary+"\n"+m.GfaSummary+" | "+m.GfaDisplayStatus+"\n"+m.BmdStatus+" ("+(m.BmdProgress*100).ToString("F0")+"%)\n"+m.ExportStatus;
-            if(bmdAutoText!=null)bmdAutoText.text="GFA AUTO: "+(m!=null&&m.BmdAutoEnabled?"ON":"OFF");
-            if(bmdParallelText!=null)bmdParallelText.text="DESCARGA PARALELA: "+(m!=null&&m.BmdParallelDownload?"ON":"OFF");
-            if(bmdProgressFill!=null)bmdProgressFill.anchorMax=new Vector2(m==null?0:Mathf.Clamp01(m.BmdProgress),1);
-            if(bmdSelectedLabel!=null)bmdSelectedLabel.text="SELECCIÓN: "+bmdSelected+" · "+(bmdSelected==0?"LEGACY":"EXPERIMENTAL")+" · "+(m==null?"":(m.BmdTraceSeconds==0?"4.6s":m.BmdTraceSeconds+"s")+" · "+m.BmdPlacement);
-            for(int i=0;i<bmdOptions.Length;i++)if(bmdOptions[i]!=null)
-            {
-                Color color=(bmdSelected&(1<<i))!=0?Lime:Ice;
-                var image=bmdOptions[i].GetComponent<Image>();if(image!=null)image.color=color;
-                foreach(Image child in bmdOptions[i].GetComponentsInChildren<Image>())if(child.name.EndsWith("lime inset",StringComparison.Ordinal))child.color=color;
-            }
         }
 
         // Experimental diagnostic page for Bluetooth HID mini remotes.
@@ -1796,21 +1721,8 @@ namespace Biofit.GeomeTryOriginal
                 bool started=monitor.FinishAndExportCapture();
                 ShowCommandFeedback(started?"FINALIZANDO Y DESCARGANDO SESIÓN":"NO SE PUDO FINALIZAR · REVISÁ ESTADO");
             }
-            else if(monitor.GfaRetryCurrent)monitor.RetryCurrentGfaExport();
             else if(monitor.CanStartCapture)StartCapture();
-            else ShowCommandFeedback(monitor.GfaStartBlockReason);
-        }
-
-        private void ToggleRawCapture()
-        {
-            BiofitBLEMonitor monitor = GetMonitor();
-            if (monitor == null)
-            {
-                ShowCommandFeedback("RAW: RECEPTOR BLE AUSENTE");
-                return;
-            }
-            monitor.ToggleRawCapture();
-            ShowCommandFeedback(monitor.RawStatus);
+            else ShowCommandFeedback(monitor.FixedProfileStatus);
         }
 
         private void MarkSync()
@@ -1858,21 +1770,19 @@ namespace Biofit.GeomeTryOriginal
             string export=m==null?"Sin receptor":m.ExportStatus;
             bool error=export.StartsWith("ERROR",StringComparison.OrdinalIgnoreCase)||export.StartsWith("CANCEL",StringComparison.OrdinalIgnoreCase)||(m!=null&&m.CaptureFileStatus.StartsWith("ERROR",StringComparison.OrdinalIgnoreCase));
             bool done=!exporting&&!saving&&!active&&(export.StartsWith("EXPORTADO Y VERIFICADO",StringComparison.Ordinal)||export.StartsWith("EDITOR:",StringComparison.Ordinal));
-            bool incomplete=m!=null&&!string.IsNullOrEmpty(m.GfaCaptureIssue);
-            captureLabel.text=active?(m.GfaReadyForGameplay?"GRABANDO SESIÓN":"GFA NO LISTO · NO JUGAR"):saving?"FINALIZANDO":exporting?"DESCARGANDO / EXPORTANDO":error?"REVISAR ARCHIVOS":done?(incomplete?"EXPORTACION PARCIAL":"EXPORTACIÓN COMPLETADA"):closed?"REGISTRO GUARDADO":"REGISTRO INACTIVO";
-            captureLabel.color=active?new Color32(255,117,117,255):error||incomplete?new Color32(255,190,100,255):done?Lime:SettingsCyan;
+            captureLabel.text=active?"GRABANDO SESIÓN":saving?"FINALIZANDO":exporting?"EXPORTANDO CSV":error?"REVISAR ARCHIVOS":done?"EXPORTACIÓN COMPLETADA":closed?"REGISTRO GUARDADO":"REGISTRO INACTIVO";
+            captureLabel.color=active?new Color32(255,117,117,255):error?new Color32(255,190,100,255):done?Lime:SettingsCyan;
             int seconds=m==null?0:m.CaptureElapsedSeconds;
             settingsTimer.text=(seconds/60).ToString("D2")+":"+(seconds%60).ToString("D2");
-            settingsDetails.text=m==null?"CSV: INACTIVO\nRAW: OFF\nGFA: NO DISPONIBLE":
-                "CSV: "+(active?"GRABANDO":saving?"CERRANDO":closed?"GUARDADO":"INACTIVO")+"  |  "+m.RawButtonLabel+
-                "\nGFA AUTO: "+(m.BmdAutoEnabled?"ON":"OFF")+"  |  PERFIL: "+(m.BmdMask>=0?m.BmdMask.ToString():"--")+
-                "\nUBICACIÓN: "+m.BmdPlacement+"  |  SYNC: "+m.CaptureSyncCount+
-                "\nEVENTOS: "+m.CapturedEventCount+"  |  RAW I/D: "+m.RawCount;
-            statusLabel.text=m==null?"Sin receptor BLE":active?m.GfaDisplayStatus:saving?"Cerrando y verificando archivos privados":exporting?(m.BmdBusy?m.BmdStatus+" ("+(m.BmdProgress*100).ToString("F0")+"%)":export):error||done?export+"\n"+(incomplete?m.GfaCaptureIssue:m.CaptureFileStatus):!string.IsNullOrEmpty(m.GfaStartBlockReason)?m.GfaStartBlockReason:m.CaptureFileStatus;
-            settingsMainText.text=active?"FINALIZAR Y DESCARGAR":saving?"FINALIZANDO...":exporting?"DESCARGANDO...":m!=null&&m.GfaRetryCurrent?"REINTENTAR GFA":"INICIAR REGISTRO";
-            settingsMainButton.interactable=m!=null&&(active?!m.BmdBusy&&!exporting:!saving&&!exporting&&!m.BmdBusy&&(m.GfaRetryCurrent||m.CanStartCapture));
-            settingsRawText.text=m==null?"RAW: OFF":m.RawButtonLabel;
-            settingsRawButton.interactable=active&&!saving&&!exporting&&m!=null&&!m.BmdBusy&&!m.BmdAutoSession&&m.RawOperation.IsCompleted&&(m.RawActive||m.BothTrackersConnected);
+            settingsDetails.text=m==null?"CSV: INACTIVO":
+                "CSV: "+(active?"GRABANDO":saving?"CERRANDO":closed?"GUARDADO":"INACTIVO")+
+                "\nPERFIL: "+(m.FixedProfileReady?"15 CONFIRMADO":"PENDIENTE")+
+                "\nCOOLDOWN: "+m.PairCooldownMilliseconds+" ms | SYNC: "+m.CaptureSyncCount+
+                "\nEVENTOS: "+m.CapturedEventCount;
+            statusLabel.text=m==null?"Sin receptor BLE":saving?"Cerrando y verificando CSV":exporting||error||done?export+"\n"+m.CaptureFileStatus:
+                m.ConnectedTrackerCount>0&&!m.FixedProfileReady?m.FixedProfileStatus:m.CaptureFileStatus;
+            settingsMainText.text=active?"FINALIZAR Y DESCARGAR":saving?"FINALIZANDO...":exporting?"EXPORTANDO...":"INICIAR REGISTRO";
+            settingsMainButton.interactable=m!=null&&(active?!m.BmdBusy&&!exporting:!saving&&!exporting&&m.CanStartCapture);
             settingsSyncButton.interactable=active;
             settingsSafButton.interactable=settingsReexportButton.interactable=m!=null&&m.CanExportCapture;
             settingsCooldownText.text=m==null?"COOLDOWN":"COOLDOWN: "+m.PairCooldownMilliseconds+" ms";
@@ -1965,12 +1875,7 @@ namespace Biofit.GeomeTryOriginal
                 if(practice)
                     Button("Auto checkpoint",veil,"AUTO CHECKPOINT: "+(BiofitStereoPractice.Auto?"SI":"NO"),new Vector2(.5f,.105f),new Vector2(450,64),Vector2.zero,()=>{BiofitStereoPractice.ToggleAuto();BuildScreen(LevelScene);BuildPauseScreen();},Ice,25);
             }
-            var bmd=GetMonitor();
-            if(bmd!=null&&bmd.BmdTraceArmed)
-            {
-                Button("BMD pausa congelar",veil,"CONGELAR TRACE",new Vector2(.84f,.25f),new Vector2(330,68),Vector2.zero,()=>bmd.RequestBmd("freeze"),Ice,23);
-                bmdPauseLabel=Text("BMD pausa estado",veil,bmd.BmdStatus,new Vector2(.84f,.135f),new Vector2(410,100),Vector2.zero,18,Color.white);
-            }
+ 
             BuildBackButton(LevelScene);
         }
 

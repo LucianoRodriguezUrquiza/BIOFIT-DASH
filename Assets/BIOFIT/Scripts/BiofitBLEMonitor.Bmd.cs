@@ -13,6 +13,16 @@ public sealed partial class BiofitBLEMonitor
     private readonly BiofitBmdShadow bmdShadow=new BiofitBmdShadow();
     private CancellationTokenSource bmdCancel;
     private bool bmdVerified,bmdUncertain;
+    // Research-only code remains available to the host regression harness.
+    // Not serialized, no player preference or UI can enable it in the app.
+    private bool diagnosticResearchMode;
+    public const int RequiredProfile=15;
+    private double nextProfileRetry;
+    public bool FixedProfileReady=>BmdFirmwareReady&&bmdVerified&&!bmdUncertain&&bmdMask==RequiredProfile&&!BmdBusy;
+    public string FixedProfileStatus=>FixedProfileReady?"PERFIL 15 CONFIRMADO":
+        !BothTrackersConnected?"ESPERANDO AMBOS TRACKERS":
+        !BmdFirmwareReady?"ESPERANDO FW231/230 COMPATIBLES":
+        BmdBusy?"APLICANDO PERFIL 15 · QUEDATE QUIETO":BmdStatus;
     private double bmdResumeAfter;
     private int bmdMask=-1;
     public bool BmdBusy=>bmdCancel!=null;
@@ -31,6 +41,7 @@ public sealed partial class BiofitBLEMonitor
     {
         get
         {
+            if(!diagnosticResearchMode)return "";
             if(BmdAutoPending)return "GFA anterior pendiente: recuperar datos antes de iniciar";
             if(!BmdAutoEnabled)return "";
             if(!BmdFastTrace)return "GFA requiere ambos trackers FW231 conectados";
@@ -59,26 +70,35 @@ public sealed partial class BiofitBLEMonitor
     private double autoLastMarkerAt=-10000;
     private void LoadBmdPreferences()
     {
-        BmdAutoEnabled=PlayerPrefs.GetInt("BIOFIT_GFA_AUTO",0)==1;
+        BmdAutoEnabled=diagnosticResearchMode&&PlayerPrefs.GetInt("BIOFIT_GFA_AUTO",0)==1;
         BmdParallelDownload=PlayerPrefs.GetInt("BIOFIT_GFA_PARALLEL",1)==1;
         BmdAutoStatus=BmdAutoEnabled?"GFA esperando trackers":"GFA auto OFF";
     }
     private int autoGenL,autoGenR;
     private Task autoOperation=Task.CompletedTask;
     public bool BmdAutoSession=>autoAcceptMarkers||!autoOperation.IsCompleted;
-    public void ToggleBmdAuto(){if(!BmdBusy&&!GameCaptureActive&&!CaptureSaving&&!ExportBusy&&!BmdAutoSession&&!BmdTraceArmed){BmdAutoEnabled=!BmdAutoEnabled;PlayerPrefs.SetInt("BIOFIT_GFA_AUTO",BmdAutoEnabled?1:0);PlayerPrefs.Save();BmdAutoStatus=BmdAutoEnabled?"GFA auto listo (FW231)":"GFA auto OFF";}}
+    public void ToggleBmdAuto(){if(!diagnosticResearchMode)return;if(!BmdBusy&&!GameCaptureActive&&!CaptureSaving&&!ExportBusy&&!BmdAutoSession&&!BmdTraceArmed){BmdAutoEnabled=!BmdAutoEnabled;PlayerPrefs.SetInt("BIOFIT_GFA_AUTO",BmdAutoEnabled?1:0);PlayerPrefs.Save();BmdAutoStatus=BmdAutoEnabled?"GFA auto listo (FW231)":"GFA auto OFF";}}
     private string bmdTraceOwner="";
     private int bmdQueryLeft=-1,bmdQueryRight=-1;
     public void CycleBmdDuration(){if(!BmdBusy&&!GameCaptureActive&&!BmdTraceArmed)BmdTraceSeconds=BmdTraceSeconds==0?5:BmdTraceSeconds==5?15:BmdTraceSeconds==15?30:BmdTraceSeconds==30?60:0;}
     public void CycleBmdPlacement(){if(!GameCaptureActive&&!BmdBusy)BmdPlacement=BmdPlacement=="SIN_ETIQUETAR"?"BANCO":BmdPlacement=="BANCO"?"MANOS":BmdPlacement=="MANOS"?"TOBILLOS":BmdPlacement=="TOBILLOS"?"MIXTO":"SIN_ETIQUETAR";}
     private void BmdAutoQuery()
     {
+        if(!diagnosticResearchMode)
+        {
+            if(FixedProfileReady||!BmdFirmwareReady||BmdBusy||busy||GameCaptureActive||CaptureSaving||ExportBusy||
+                !RawOperation.IsCompleted||rawActive||rawMayBeStreaming||MonotonicNow<nextProfileRetry)return;
+            nextProfileRetry=MonotonicNow+3;
+            RequestBmd("profile",RequiredProfile);
+            return;
+        }
         if(!BmdFirmwareReady||bmdVerified||BmdBusy||busy||!RawOperation.IsCompleted||!autoOperation.IsCompleted||rawActive||rawMayBeStreaming||CaptureSaving||ExportBusy)return;
         if(bmdQueryLeft==left.generation&&bmdQueryRight==right.generation)return;
         bmdQueryLeft=left.generation;bmdQueryRight=right.generation;
         RequestBmd("query");
     }
-    public bool BmdControlBlocked=>BmdBusy||bmdUncertain||
+    public bool BmdControlBlocked=>!diagnosticResearchMode?(BmdBusy||bmdUncertain||
+        (ConnectedTrackerCount>0&&!FixedProfileReady)):BmdBusy||bmdUncertain||
         ((DiagnosticFirmware(left.firmwareVersion)||DiagnosticFirmware(right.firmwareVersion))&&(!BmdFirmwareReady||!bmdVerified));
     private bool BmdEventAllowed(double callback)=>!BmdControlBlocked&&callback>=bmdResumeAfter;
     public string BmdStatus {get;private set;}="BMD: consultar ambos trackers";
@@ -157,6 +177,7 @@ public sealed partial class BiofitBLEMonitor
     }
     public void RequestBmd(string op,int mask=0)
     {
+        if(!diagnosticResearchMode&&(op!="profile"||mask!=RequiredProfile))return;
         bool autoExport=op=="downloadExport"||op=="autoDownloadExport";
         if(op=="downloadExport")op="download";
         if(op=="autoDownloadExport")op="autoDownload";
@@ -187,7 +208,7 @@ public sealed partial class BiofitBLEMonitor
                 // Read both first. Unique token per tracker; never overwrite a pending request.
                 await l.Batch(async x=>lp=await x.GetProfile(token),token);
                 await r.Batch(async x=>rp=await x.GetProfile(token),token);
-                if(op=="profile")
+                if(op=="profile"&&(diagnosticResearchMode||!lp.Applied(mask)||!rp.Applied(mask)))
                 {
                     if(lp.State==1||rp.State==1)throw new InvalidOperationException("Orden anterior pendiente; consultar nuevamente");
                     int lt=lp.Token%65535+1,rt=rp.Token%65535+1;
@@ -201,7 +222,7 @@ public sealed partial class BiofitBLEMonitor
                     if(lp.Token!=lt||rp.Token!=rt||!lp.Applied(mask)||!rp.Applied(mask))
                         throw new InvalidOperationException("Readback incorrecto");
                 }
-                if(!lp.Applied(lp.Active)||!rp.Applied(lp.Active))throw new InvalidOperationException("Perfiles distintos o pendientes: I "+lp+" D "+rp);
+                if(!lp.Applied(lp.Active)||!rp.Applied(lp.Active)||(!diagnosticResearchMode&&lp.Active!=RequiredProfile))throw new InvalidOperationException("Perfiles distintos o pendientes: I "+lp+" D "+rp);
                 CheckBmdConnection(l,r,lg,rg,token);
                 bmdMask=lp.Active;bmdVerified=true;bmdUncertain=false;
                 BmdStatus="Ambos confirmados: perfil "+bmdMask;
@@ -277,7 +298,7 @@ public sealed partial class BiofitBLEMonitor
         {
             if(op=="query"||op=="profile"){bmdVerified=false;bmdUncertain=true;}
             BmdStatus="BMD "+(token.IsCancellationRequested?"cancelado":ex.Message)+
-                ((bmdUncertain)?". Consultar/restaurar ambos a 0 antes de jugar.":"");
+                ((bmdUncertain)?(diagnosticResearchMode?". Consultar/restaurar ambos a 0 antes de jugar.":". Quedate quieto; reintento automatico."):"");
             RecordControlDiagnostic("BMD_ERROR "+op+" "+BmdStatus);
         }
         finally
@@ -297,7 +318,7 @@ public sealed partial class BiofitBLEMonitor
     }
     private void BeginAutoSession()
     {
-        if(!BmdAutoEnabled)return;
+        if(!diagnosticResearchMode||!BmdAutoEnabled)return;
         string reason=GfaStartBlockReason;
         if(!string.IsNullOrEmpty(reason)){
             BmdAutoStatus=GfaCaptureIssue=reason;AutoLog("GFA_AUTO_SKIPPED "+reason);return;
