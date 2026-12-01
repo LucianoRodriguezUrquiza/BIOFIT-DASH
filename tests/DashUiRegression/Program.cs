@@ -118,8 +118,8 @@ class Program
         Check(internalDiag.LeftThresholdG==.25f && internalDiag.RightThresholdG==.25f,
             "actual Dash game uses both 0.25g defaults");
         UnityEngine.GUI.ClickNext="RAW: OFF";gui.Invoke(game,null);
-        Check(!monitor.RawActive && monitor.RawStatus.Contains("primero pulse INICIAR"),
-            "RAW before start gives explicit prerequisite instead of silently ignoring tap");
+        Check(!monitor.RawActive && monitor.RawStatus.Contains("Registro convencional"),
+            "legacy RAW button cannot enable raw acquisition in consolidated app");
         UnityEngine.GUI.ClickNext="IZQ: 0.25 g";gui.Invoke(game,null);
         Check((byte)typeof(BiofitDashGame).GetField("thresholdFoot",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(game)==2,
             "actual UI selector switches to right foot");
