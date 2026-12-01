@@ -13,7 +13,6 @@ public static class BiofitPrepararEscenaBLE
     private const string SceneFolder = "Assets/BIOFIT/Scenes";
     private const string ScenePath = SceneFolder + "/DiagnosticoBLE.unity";
 
-    [MenuItem("BIOFIT/Preparar escena de diagnostico BLE")]
     public static void Preparar()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())

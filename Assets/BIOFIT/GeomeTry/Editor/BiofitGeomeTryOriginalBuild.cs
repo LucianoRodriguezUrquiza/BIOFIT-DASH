@@ -151,7 +151,6 @@ namespace Biofit.GeomeTryOriginal.Editor
                 "prefabs, musica y sprites verificados.");
         }
 
-        [MenuItem("BIOFIT/GeomeTry ORIGINAL/1. Verificar fuente y mapas")]
         public static void Verify()
         {
             if (!File.Exists(Prefix + "Scripts/GameMechanics/CharacterType/Cube.cs"))
@@ -193,7 +192,7 @@ namespace Biofit.GeomeTryOriginal.Editor
             UnityEngine.Debug.Log("BIOFIT GeomeTry original: escenas, personajes y los cuatro mapas RAW verificados sin modificar.");
         }
 
-        [MenuItem("BIOFIT/GeomeTry ORIGINAL/2. Abrir Main Menu original")]
+        [MenuItem("BIOFIT/Abrir Main Menu", false, 100)]
         public static void Open()
         {
             Verify();
@@ -201,7 +200,6 @@ namespace Biofit.GeomeTryOriginal.Editor
                 EditorSceneManager.OpenScene(Scene("Main Menu"));
         }
 
-        [MenuItem("BIOFIT/GeomeTry ORIGINAL/4. Activar URP original para probar en Play")]
         public static void EnableOriginalPreview()
         {
             Verify();
@@ -215,7 +213,6 @@ namespace Biofit.GeomeTryOriginal.Editor
             UnityEngine.Debug.Log("Vista previa GeomeTry: URP original activado. Usa opcion 5 para restaurar.");
         }
 
-        [MenuItem("BIOFIT/GeomeTry ORIGINAL/5. Restaurar render BIOFIT de esta copia")]
         public static void RestoreBiofitPreview()
         {
             QualitySettings.renderPipeline = null;
@@ -223,7 +220,6 @@ namespace Biofit.GeomeTryOriginal.Editor
             UnityEngine.Debug.Log("Render BIOFIT restaurado a Built-in en esta copia.");
         }
 
-        [MenuItem("BIOFIT/GeomeTry ORIGINAL/3. Compilar APK Android original + BLE LEGACY")]
         public static void BuildAndroid()
         {
             Verify();

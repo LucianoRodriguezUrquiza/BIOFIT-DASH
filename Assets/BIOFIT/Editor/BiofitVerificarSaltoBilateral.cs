@@ -8,7 +8,6 @@ using UnityEditor;
 /// </summary>
 public static class BiofitVerificarSaltoBilateral
 {
-    [MenuItem("BIOFIT/Verificar salto bilateral (sin APK)")]
     public static void Verificar()
     {
         int checks = 0;

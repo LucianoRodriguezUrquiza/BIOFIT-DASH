@@ -7,7 +7,6 @@ using UnityEditor;
 /// </summary>
 public static class BiofitVerificarDash
 {
-    [MenuItem("BIOFIT/Verificar BIOFIT DASH (sin APK)")]
     public static void Verificar()
     {
         int checks = 0;

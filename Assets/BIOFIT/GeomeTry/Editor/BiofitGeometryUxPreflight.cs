@@ -74,7 +74,6 @@ namespace Biofit.GeomeTryOriginal.Editor
                 "Render de escenarios restaurado sin tocar los mapas ni fisica.");
         }
 
-        [MenuItem("BIOFIT/GeomeTry UX/3. Activar URP 2D original para Play")]
         public static void SetupUrp() { EnsureOriginalUrpPreview(); }
 
         private static void PrepareVisualImporters()
@@ -131,7 +130,6 @@ namespace Biofit.GeomeTryOriginal.Editor
             }
         }
 
-        [MenuItem("BIOFIT/GeomeTry UX/1. Configurar modulo tactil Android")]
         public static void SetupInput()
         {
             RepairEventSystemInput(true);
@@ -166,7 +164,6 @@ namespace Biofit.GeomeTryOriginal.Editor
                 "Input Manager (Old), sin modificar niveles ni fisica.");
         }
 
-        [MenuItem("BIOFIT/GeomeTry UX/2. Verificar UX y recursos")]
         public static void Verify()
         {
             string[] registered = EditorBuildSettings.scenes

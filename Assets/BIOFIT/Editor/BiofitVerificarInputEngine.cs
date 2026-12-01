@@ -7,7 +7,6 @@ using UnityEditor;
 /// </summary>
 public static class BiofitVerificarInputEngine
 {
-    [MenuItem("BIOFIT/Verificar Input Engine (sin APK)")]
     public static void Verificar()
     {
         try

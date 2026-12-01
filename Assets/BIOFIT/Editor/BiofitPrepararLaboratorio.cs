@@ -10,7 +10,6 @@ public static class BiofitPrepararLaboratorio
 {
     private const string ScenePath = "Assets/BIOFIT/Scenes/DiagnosticoBLE.unity";
 
-    [MenuItem("BIOFIT/Agregar laboratorio 2D a DiagnosticoBLE")]
     public static void Agregar()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())

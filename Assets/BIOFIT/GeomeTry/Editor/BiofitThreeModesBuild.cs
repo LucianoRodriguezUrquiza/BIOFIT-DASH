@@ -27,7 +27,6 @@ namespace Biofit.GeomeTryOriginal.Editor
             "biofitShipPortal", "biofitStereoCoin"
         };
 
-        [MenuItem("BIOFIT/GeomeTry ORIGINAL/8. Verificar niveles 3 MODOS (60 s)")]
         public static void VerifyMaps()
         {
             int[] expectedPortals = {0, 0, 0, 3, 4};
@@ -109,7 +108,7 @@ namespace Biofit.GeomeTryOriginal.Editor
             Debug.Log("BIOFIT: Nivel 1 local (si instalado) o mapa historico y niveles 2-5 legacy verificados por estructura. No equivale a gameplay verificado.");
         }
 
-        [MenuItem("BIOFIT/GeomeTry ORIGINAL/9. Compilar BIOFIT 3 MODOS (BLE LEGACY)")]
+        [MenuItem("BIOFIT/Compilar APK", false, 112)]
         public static void BuildAndroid()
         {
             if (EditorApplication.isPlaying)

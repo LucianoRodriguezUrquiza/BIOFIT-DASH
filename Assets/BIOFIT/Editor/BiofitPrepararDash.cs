@@ -12,7 +12,6 @@ public static class BiofitPrepararDash
 {
     private const string ScenePath = "Assets/BIOFIT/Scenes/BiofitDash.unity";
 
-    [MenuItem("BIOFIT/Crear o abrir BIOFIT DASH (primer juego)")]
     public static void Preparar()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())

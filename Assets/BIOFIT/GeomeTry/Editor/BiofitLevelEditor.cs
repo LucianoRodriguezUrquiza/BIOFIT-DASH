@@ -77,7 +77,7 @@ namespace Biofit.LevelEditing
         static Item Clone(Item i)=>JsonUtility.FromJson<Item>(JsonUtility.ToJson(i));
         static bool IsInteraction(Item i)=>i.kind.EndsWith("Portal")||i.kind=="gravityUp"||i.kind=="gravityDown"||i.kind=="pad"||i.kind=="pinkPad"||i.kind=="redPad"||i.kind=="gravityPad"||Biofit.GeomeTryOriginal.BiofitV5Interaction.IsOrbKind(i.kind)||i.kind=="coin";
         static bool IsTrigger(Item i)=>i.kind=="backgroundColor"||i.kind=="groundColor"||i.kind=="enterEffect";
-        [MenuItem("BIOFIT/Level Editor/Abrir editor")]
+        [MenuItem("BIOFIT/Level Editor", false, 101)]
         static void Open(){var w=GetWindow<BiofitLevelEditor>("BIOFIT Level Editor");w.minSize=new Vector2(870,510);w.Show();}
         void OnEnable(){wantsMouseMove=true;Undo.undoRedoPerformed+=Repaint;float saved=EditorPrefs.GetFloat(MoveStepPref,30f);grid=ValidMoveStep(saved)?saved:30f;}
         void OnDisable(){Undo.undoRedoPerformed-=Repaint; if(data!=null&&dirty){try{SaveDraft();}catch(Exception ex){Debug.LogError(ex);}}foreach(var image in externalTextures.Values)if(image!=null)DestroyImmediate(image);externalTextures.Clear();}

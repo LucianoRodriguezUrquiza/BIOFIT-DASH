@@ -30,7 +30,6 @@ namespace BiofitMenuV6.Editor
             }
         }
 
-        [MenuItem("BIOFIT/Menu V6/Aplicar visual del menÃº principal")]
         public static void ApplyVisuals()
         {
             var scene = SceneManager.GetActiveScene();
