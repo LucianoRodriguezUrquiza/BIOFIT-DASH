@@ -1,5 +1,7 @@
 # BIOFIT DASH — V6.7 FINAL · referencia funcional (01/12/2026)
 
+**Validación automatizada de cierre:** 5/5 trabajos aprobados en [`ed6fc53`](https://github.com/LucianoRodriguezUrquiza/BIOFIT-DASH/commit/ed6fc53f44f5addb1c2a34f50610d19d8ea6a4c5), [GitHub Actions 46683927719](https://github.com/LucianoRodriguezUrquiza/BIOFIT-DASH/actions/runs/46683927719): regresión integral, sintaxis C#, compatibilidad Windows, replay firmware y exportación Android (contratos fuente). El cierre documental posterior no cambia código ni tests. Esta validación no certifica una APK física.
+
 **Cierre de etapa aprobado por el usuario el 1 de diciembre de 2026.** V6.7 sustituye V6.6 como versión de referencia para continuar el diseño de niveles. Leer primero [CONSOLIDACION_V67.md](docs/CONSOLIDACION_V67.md) y [RELEVO_PROYECTO.md](docs/RELEVO_PROYECTO.md). El usuario confirmó el menú corregido en Unity, la buena jugabilidad previa con perfil 15/600 ms y las pruebas locales de código y publicación; solicitó expresamente dar esta versión por final. No hay confirmación de compilación e instalación de la APK consolidada ni medición física independiente de la configuración automática en esa APK. Aceptación funcional de etapa, no certificación exhaustiva Android/BLE.
 
 - Perfil 15 fijo: umbral 0,12 g, rearme supervisado, gravedad adaptativa, aislamiento de LIFT TX. Se consulta/aplica y verifica en ambos trackers al conectar o reconectar; control BLE bloqueado hasta confirmación. FW231 de referencia, sin reflasheo.
