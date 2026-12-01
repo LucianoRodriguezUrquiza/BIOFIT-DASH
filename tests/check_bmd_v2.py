@@ -1,0 +1,27 @@
+"""Source contracts, not a substitute for real Android/ESP32 testing."""
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+def read(p): return (root/p).read_text(encoding='utf-8-sig')
+b=read('Assets/BIOFIT/Scripts/BiofitBLEMonitor.Bmd.cs')
+m=read('Assets/BIOFIT/Scripts/BiofitBLEMonitor.cs')
+u=read('Assets/BIOFIT/GeomeTry/BiofitGeometryUX.cs')
+assert 'GfaStartBlockReason' in m and 'GfaReadyForGameplay' in u
+assert 'GFA requiere ambos trackers FW231 conectados' in b
+assert 'GFA: esperar sincronizacion de relojes' in b
+assert 'autoOwner!=expected' in b
+x=m[m.index('private async Task FinishAndExportAsync'):m.index('public void OnBiofitExportResult')]
+assert x.index('await CaptureCompletion')<x.index('await DownloadCurrentGfa(expected)')<x.index('await RequestExportAsync(false,expected)')
+assert 'RetryCurrentGfaExport' in m and 'REINTENTAR GFA' in u
+assert 'Task.WhenAll(DownloadFoot(0),DownloadFoot(1))' in b
+assert 'downloaded=new[]{await DownloadFoot(0),await DownloadFoot(1)}' in b
+assert 'GfaCaptureIssue="GFA parcial:' in b
+assert 'if(!bmdAdvanced)' in u and 'HERRAMIENTAS AVANZADAS' in u
+assert 'DESCARGAR TRACE MANUAL' in u and 'RECUPERAR GFA' in u
+assert 'viewportExtension.uvRect=new Rect(-x/stageWidth,-y/stageHeight,width/stageWidth,height/stageHeight)' in u
+for w,h in [(1280,720),(2400,1080),(1536,691),(800,600),(1080,2400)]:
+    for inset in (0,20):
+        aw,ah=w-2*inset,h-2*inset
+        sw=min(aw,ah*1600/900);sh=sw*900/1600
+        assert sw<=aw+1e-6 and sh<=ah+1e-6
+        assert abs(sw/sh-16/9)<1e-8
+print('PASS BMD V2 source contracts: GFA owner, guard, unified export, retry, concurrent fallback, safe area')

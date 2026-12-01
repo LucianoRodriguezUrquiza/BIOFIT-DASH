@@ -17,6 +17,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
     // after the actual detector accepts them.
     private void Awake()
     {
+        LoadBmdPreferences();
         cooldownConfiguration = new BiofitCooldownConfiguration(jumpDetector,
             PlayerPrefs.GetInt, PlayerPrefs.SetInt, PlayerPrefs.Save);
         cooldownConfiguration.Load();

@@ -15,7 +15,8 @@ static class BmdIntegration
     {
         readonly byte id;
         public int Active,Token,Target;public bool FailProfile,Silent;
-        public int Writes,AutoToken;public bool Armed,FailSecondMark;
+        public int Writes,AutoToken;public bool Armed,FailSecondMark,FailBlocks;
+        public int BlockRequests;
         public readonly List<(int id,uint target)> Marks=new List<(int,uint)>();
         static void Put16(byte[] b,int p,int v){b[p]=(byte)v;b[p+1]=(byte)(v>>8);}
         static void Put32(byte[] b,int p,uint v){for(int i=0;i<4;i++)b[p+i]=(byte)(v>>(8*i));}
@@ -57,6 +58,8 @@ static class BmdIntegration
             }
             else if(command.StartsWith("D,B,"))
             {
+                BlockRequests++;
+                if(FailBlocks){Emit("ERR,D,TEST");return Task.CompletedTask;}
                 var f=command.Split(',');int gen=int.Parse(f[2]),start=int.Parse(f[3]),count=int.Parse(f[4]);uint crc=0xffffffff;
                 for(int row=start;row<start+count;row++)for(int pg=0;pg<3;pg++){
                     byte[] page=Page(gen,row,pg);crc=BiofitBmdProtocol.CrcUpdate(crc,page);
@@ -84,6 +87,7 @@ static class BmdIntegration
         Attach(m,l,r,230);
         await Legacy(m,l,r);
         await Automatic();
+        await Unified();
     }
     static void Attach(BiofitBLEMonitor m,TrackerConfig l,TrackerConfig r,int version)
     {
@@ -123,22 +127,46 @@ static class BmdIntegration
         Console.WriteLine("PASS BMD real monitor integration: bilateral apply, partial failure, restore, two-foot trace, cancellation, disconnect");
     }
     static Task AutoTask(BiofitBLEMonitor m)=>(Task)typeof(BiofitBLEMonitor).GetField("autoOperation",Private).GetValue(m);
+    static void Sync(BiofitBLEMonitor m)
+    {
+        var align=(BiofitClockAligner)typeof(BiofitBLEMonitor).GetField("timeAligner",Private).GetValue(m);
+        double now=System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency;
+        for(int i=0;i<10;i++)for(byte foot=1;foot<=2;foot++)align.ObserveStatus(foot,(uint)(1000+i*100),now-.9+i*.1);
+        Check(m.ClockAlignmentReady,"both clocks ready");
+    }
+    static async Task Unified()
+    {
+        var m=new BiofitBLEMonitor();var l=new TrackerConfig(1);var r=new TrackerConfig(2);Attach(m,l,r,231);
+        m.RequestBmd("query");await Idle(m);m.ToggleBmdAuto();Sync(m);
+        Check(m.StartGameCapture(),"unified start");await AutoTask(m);
+        Check(m.GfaReadyForGameplay,"unified armed");
+        m.GfaAttempt("test");m.GfaDeath("test","Cube",1,1,2,false,0);await AutoTask(m);
+        r.FailBlocks=true;
+        Check(m.FinishAndExportCapture(),"unified finish");await m.FinishAndExportCompletion;
+        Check(!m.ExportBusy&&m.GfaRetryCurrent&&!m.CanStartCapture&&m.ExportStatus.StartsWith("ERROR")&&BiofitCaptureArchive.VerifyFileStreaming(m.SavedCapturePath),"failed download preserves master and retry");
+        int leftRequests=l.BlockRequests;
+        r.FailBlocks=false;
+        Check(m.RetryCurrentGfaExport(),"retry");await m.FinishAndExportCompletion;
+        Check(!m.ExportBusy&&!m.BmdAutoPending&&m.ExportStatus.StartsWith("EDITOR: 2")&&BiofitCaptureArchive.VerifyFileStreaming(m.BmdTracePath),"one master and one verified GFA exported");
+        Check(l.BlockRequests==leftRequests,"retry reuses verified left cache");
+        Check(System.IO.Path.GetFileName(m.BmdTracePath).StartsWith(System.IO.Path.GetFileNameWithoutExtension(m.SavedCapturePath)+"_TRACE_GFA_"),"current owner only");
+        Console.WriteLine("PASS unified GFA: clock guard, failure, cache-preserving retry, paired export");
+    }
     static async Task Automatic()
     {
         var m=new BiofitBLEMonitor();var l=new TrackerConfig(1);var r=new TrackerConfig(2){FailSecondMark=true};Attach(m,l,r,231);
         m.RequestBmd("query");await Idle(m);Check(m.BmdFastTrace&&!m.BmdControlBlocked,"FW231 ready");
-        m.ToggleBmdAuto();Check(m.StartGameCapture(),"start automatic");await AutoTask(m);
-        Check(l.Armed&&r.Armed&&l.AutoToken==r.AutoToken&&!m.BmdControlBlocked,"automatic leaves live control active");
-        var align=(BiofitClockAligner)typeof(BiofitBLEMonitor).GetField("timeAligner",Private).GetValue(m);
-        double now=System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency;
-        for(int i=0;i<10;i++)for(byte foot=1;foot<=2;foot++)align.ObserveStatus(foot,(uint)(1000+i*100),now-.9+i*.1);
+        m.ToggleBmdAuto();
+        Check(!m.CanStartCapture&&!m.StartGameCapture(),"GFA rejects unsynchronized start");
+        Sync(m);Check(m.StartGameCapture(),"start automatic");await AutoTask(m);
+        Check(l.Armed&&r.Armed&&l.AutoToken==r.AutoToken&&!m.BmdControlBlocked&&m.GfaReadyForGameplay,"automatic leaves live control active");
         m.GfaAttempt("test");m.GfaDeath("test","Cube",1,1,2,false,0);m.GfaAttempt("test");m.GfaDeath("test","Cube",2,1,4,false,0);
         await AutoTask(m);Check(l.Marks.Count==2&&r.Marks.Count==1,"marker failure is visible");
         Check(m.StopGameCapture(),"stop automatic");await m.CaptureCompletion;
         Check(!l.Armed&&!r.Armed&&m.BmdAutoPending,"bank retained");
         // Restart simulation: never overwrite the unsaved bank.
         var restart=new BiofitBLEMonitor();Attach(restart,l,r,231);restart.RequestBmd("query");await Idle(restart);
-        restart.ToggleBmdAuto();Check(restart.StartGameCapture(),"restart capture");await AutoTask(restart);
+        restart.ToggleBmdAuto();Sync(restart);Check(restart.StartGameCapture(),"restart capture");await AutoTask(restart);
         Check(l.Marks.Count==2&&r.Marks.Count==1&&!l.Armed&&!r.Armed,"preflight preserves old bank");
         Check(restart.StopGameCapture(),"stop restart");await restart.CaptureCompletion;
         m.RequestBmd("autoDownload");await Idle(m);

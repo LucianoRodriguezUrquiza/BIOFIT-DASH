@@ -1825,7 +1825,7 @@ namespace Biofit.GeomeTryOriginal
             bool done=!exporting&&!saving&&!active&&(export.StartsWith("EXPORTADO Y VERIFICADO",StringComparison.Ordinal)||export.StartsWith("EDITOR:",StringComparison.Ordinal));
             bool incomplete=m!=null&&!string.IsNullOrEmpty(m.GfaCaptureIssue);
             captureLabel.text=active?(m.GfaReadyForGameplay?"GRABANDO SESIÓN":"GFA NO LISTO · NO JUGAR"):saving?"FINALIZANDO":exporting?"DESCARGANDO / EXPORTANDO":error?"REVISAR ARCHIVOS":done?(incomplete?"EXPORTACION PARCIAL":"EXPORTACIÓN COMPLETADA"):closed?"REGISTRO GUARDADO":"REGISTRO INACTIVO";
-            captureLabel.color=active?new Color32(255,117,117,255):error?new Color32(255,190,100,255):done?Lime:SettingsCyan;
+            captureLabel.color=active?new Color32(255,117,117,255):error||incomplete?new Color32(255,190,100,255):done?Lime:SettingsCyan;
             int seconds=m==null?0:m.CaptureElapsedSeconds;
             settingsTimer.text=(seconds/60).ToString("D2")+":"+(seconds%60).ToString("D2");
             settingsDetails.text=m==null?"CSV: INACTIVO\nRAW: OFF\nGFA: NO DISPONIBLE":

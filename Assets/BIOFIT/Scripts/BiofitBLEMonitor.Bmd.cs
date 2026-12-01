@@ -21,7 +21,7 @@ public sealed partial class BiofitBLEMonitor
     public bool BmdFastTrace=>BmdFirmwareReady&&left.firmwareVersion==231;
     public int BmdTraceSeconds {get;private set;}=0; // 0 = compatible legacy ring
     public string BmdPlacement {get;private set;}="TOBILLOS";
-    public bool BmdAutoEnabled {get;private set;}=true;
+    public bool BmdAutoEnabled {get;private set;} // OFF by default; normal play remains compatible
     public bool BmdParallelDownload {get;private set;}=true;
     public string GfaCaptureIssue {get;private set;}="";
     public bool GfaReadyForGameplay=>!GameCaptureActive||!BmdAutoEnabled||
@@ -43,23 +43,30 @@ public sealed partial class BiofitBLEMonitor
         }
     }
     public string GfaDisplayStatus=>GameCaptureActive&&BmdAutoEnabled&&!GfaReadyForGameplay
-        ? "NO JUGAR: "+BmdAutoStatus
+        ? "NO JUGAR: "+(!BothTrackersConnected?"tracker desconectado":!ClockAlignmentReady?"relojes pendientes":BmdAutoStatus)
         : BmdAutoPending&&!GameCaptureActive ? "GFA pendiente: "+BmdAutoStatus
         : !BmdAutoEnabled ? "GFA OFF · solo eventos"
         : GameCaptureActive ? BmdAutoStatus : !string.IsNullOrEmpty(GfaStartBlockReason)?GfaStartBlockReason:"GFA listo para iniciar";
-    public void ToggleBmdParallel(){if(!GameCaptureActive&&!CaptureSaving&&!ExportBusy&&!BmdBusy)BmdParallelDownload=!BmdParallelDownload;}
+    public void ToggleBmdParallel(){if(!GameCaptureActive&&!CaptureSaving&&!ExportBusy&&!BmdBusy){BmdParallelDownload=!BmdParallelDownload;PlayerPrefs.SetInt("BIOFIT_GFA_PARALLEL",BmdParallelDownload?1:0);PlayerPrefs.Save();}}
     public float BmdProgress {get;private set;}
-    public string BmdAutoStatus {get;private set;}="GFA esperando trackers";
+    public string BmdAutoStatus {get;private set;}="GFA auto OFF";
     private bool autoAcceptMarkers,autoSaved=true;
     private int autoToken,autoSavedToken,autoExpectedFailures;
     public bool BmdAutoPending=>autoToken!=0&&!autoSaved;
     private string autoOwner="";
     private uint autoBootL,autoBootR,autoSavedBootL,autoSavedBootR;
     private bool autoArmedL,autoArmedR;
+    private double autoLastMarkerAt=-10000;
+    private void LoadBmdPreferences()
+    {
+        BmdAutoEnabled=PlayerPrefs.GetInt("BIOFIT_GFA_AUTO",0)==1;
+        BmdParallelDownload=PlayerPrefs.GetInt("BIOFIT_GFA_PARALLEL",1)==1;
+        BmdAutoStatus=BmdAutoEnabled?"GFA esperando trackers":"GFA auto OFF";
+    }
     private int autoGenL,autoGenR;
     private Task autoOperation=Task.CompletedTask;
     public bool BmdAutoSession=>autoAcceptMarkers||!autoOperation.IsCompleted;
-    public void ToggleBmdAuto(){if(!BmdBusy&&!GameCaptureActive&&!CaptureSaving&&!BmdAutoSession&&!BmdTraceArmed){BmdAutoEnabled=!BmdAutoEnabled;BmdAutoStatus=BmdAutoEnabled?"GFA auto listo (FW231)":"GFA auto OFF";}}
+    public void ToggleBmdAuto(){if(!BmdBusy&&!GameCaptureActive&&!CaptureSaving&&!ExportBusy&&!BmdAutoSession&&!BmdTraceArmed){BmdAutoEnabled=!BmdAutoEnabled;PlayerPrefs.SetInt("BIOFIT_GFA_AUTO",BmdAutoEnabled?1:0);PlayerPrefs.Save();BmdAutoStatus=BmdAutoEnabled?"GFA auto listo (FW231)":"GFA auto OFF";}}
     private string bmdTraceOwner="";
     private int bmdQueryLeft=-1,bmdQueryRight=-1;
     public void CycleBmdDuration(){if(!BmdBusy&&!GameCaptureActive&&!BmdTraceArmed)BmdTraceSeconds=BmdTraceSeconds==0?5:BmdTraceSeconds==5?15:BmdTraceSeconds==15?30:BmdTraceSeconds==30?60:0;}
@@ -165,7 +172,7 @@ public sealed partial class BiofitBLEMonitor
     private void ClearBmdDownloadCache()=>bmdDownloadCache.Clear();
     private async Task RunBmd(string op,int mask,CancellationTokenSource operation,bool autoExport)
     {
-        bool acquired=false,downloaded=false;string exportOwner="";
+        bool acquired=false,downloaded=false;
         var l=leftBmd;var r=rightBmd;int lg=left.generation,rg=right.generation;
         var token=operation.Token;
         try
@@ -222,7 +229,7 @@ public sealed partial class BiofitBLEMonitor
             {
                 BmdTracePath="";
                 await DownloadAutoBank(l,r,lg,rg,token);
-                downloaded=true;exportOwner=autoOwner;
+                downloaded=true;
             }
             else
             {
@@ -263,7 +270,7 @@ public sealed partial class BiofitBLEMonitor
                 foreach(string row in rows)if(!file.Add(row)){await file.Finish();throw new IOException("Cola TRACE: "+file.Error);}
                 await file.Finish();
                 if(file.Error.Length!=0||!BiofitCaptureArchive.VerifyFileStreaming(path))throw new IOException("Trace no verificado: "+file.Error);
-                BmdTracePath=path;downloaded=true;exportOwner=bmdTraceOwner;BmdProgress=1;ClearBmdDownloadCache();BmdStatus="Trace guardado y SHA256 OK: "+rows.Count+" muestras";
+                BmdTracePath=path;downloaded=true;BmdProgress=1;ClearBmdDownloadCache();BmdStatus="Trace guardado y SHA256 OK: "+rows.Count+" muestras";
             }
         }
         catch(Exception ex)
@@ -297,6 +304,7 @@ public sealed partial class BiofitBLEMonitor
         }
         autoToken=(Guid.NewGuid().GetHashCode()&65535);if(autoToken==0)autoToken=1;
         if(autoToken==autoSavedToken)autoToken=autoToken%65535+1;
+        autoLastMarkerAt=-10000;
         autoExpectedFailures=0;autoOwner=sessionFile.Path;autoSaved=false;autoAcceptMarkers=true;autoArmedL=autoArmedR=false;autoBootL=autoBootR=0;
         autoGenL=left.generation;autoGenR=right.generation;
         ClearBmdDownloadCache();BmdTracePath="";
@@ -356,6 +364,7 @@ public sealed partial class BiofitBLEMonitor
     {
         if(!autoAcceptMarkers)return;
         if(id>BiofitBmdProtocol.MaxAutoSlots){AutoLog("GFA_AUTO_LIMIT failure="+id);return;}
+        autoLastMarkerAt=now;
         bool okL=timeAligner.TryMapPhoneTime(1,now,out uint msL),okR=timeAligner.TryMapPhoneTime(2,now,out uint msR);
         AutoLog("GFA_AUTO_TARGET failure="+id+" I="+(okL?msL.ToString():"UNKNOWN")+" D="+(okR?msR.ToString():"UNKNOWN")+" clock=ESTIMATED");
         autoOperation=SendAutoMarker(autoOperation,id,okL,msL,okR,msR);
@@ -385,6 +394,9 @@ public sealed partial class BiofitBLEMonitor
         if(sessionFile==null||sessionFile.Path!=autoOwner||autoToken==0||autoSaved)return;
         autoAcceptMarkers=false;
         try{await autoOperation;}catch(Exception ex){AutoLog("GFA_AUTO_PENDING_ERROR "+ex.Message);}
+        // Preserve the last one-second post-failure window before freezing.
+        double tail=1.1-(MonotonicNow-autoLastMarkerAt);
+        if(tail>0)await Task.Delay(TimeSpan.FromSeconds(Math.Min(1.1,tail)));
         await rawTransition.WaitAsync();
         try
         {
@@ -477,27 +489,36 @@ public sealed partial class BiofitBLEMonitor
         }
         var watch=System.Diagnostics.Stopwatch.StartNew();int transferred=0;
         var done=new int[2];
+        var progressLock=new object();
         async Task<List<string>> DownloadFoot(int k)
         {
             var result=new List<string>();
             if(!eligible[k])return result;
-            byte foot=(byte)(k+1);done[k]=0;
+            byte foot=(byte)(k+1);lock(progressLock)done[k]=0;
             await links[k].Batch(async x=>{
                 foreach(var snap in snapshots[k]){
                     result.Add(BiofitBmdProtocol.AutoMetadata(foot,snap,"SNAPSHOT"));
                     string key=foot+":"+boot[k]+":"+snap.Generation+":"+snap.Count;
-                    if(!bmdDownloadCache.TryGetValue(key,out var cached)){cached=new List<string>(snap.Count);bmdDownloadCache[key]=cached;}
-                    done[k]+=cached.Count;
+                    List<string> cached;
+                    lock(bmdDownloadCache)
+                    {
+                        if(!bmdDownloadCache.TryGetValue(key,out cached)){cached=new List<string>(snap.Count);bmdDownloadCache[key]=cached;}
+                    }
+                    lock(progressLock)done[k]+=cached.Count;
                     while(cached.Count<snap.Count){
                         token.ThrowIfCancellationRequested();CheckBmdConnection(l,r,lg,rg,token);
                         var block=await x.GetBlock(foot,snap.Generation,cached.Count,Math.Min(BiofitBmdProtocol.MaxBlock,snap.Count-cached.Count),token);
                         CheckBmdConnection(l,r,lg,rg,token);
-                        cached.AddRange(block);transferred+=block.Length;done[k]+=block.Length;
-                        int totalDone=done[0]+done[1];
-                        double rate=transferred/Math.Max(.001,watch.Elapsed.TotalSeconds);
-                        BmdProgress=sampleTotal==0?1f:Mathf.Clamp01(totalDone/(float)sampleTotal);
-                        string eta=rate>0?Math.Ceiling(Math.Max(0,sampleTotal-totalDone)/rate).ToString("F0")+" s":"--";
-                        BmdStatus=FormattableString.Invariant($"GFA {totalDone}/{sampleTotal} muestras | {rate:F1} muestras/s | resta aprox. {eta}");
+                        cached.AddRange(block);
+                        lock(progressLock)
+                        {
+                            transferred+=block.Length;done[k]+=block.Length;
+                            int totalDone=done[0]+done[1];
+                            double rate=transferred/Math.Max(.001,watch.Elapsed.TotalSeconds);
+                            BmdProgress=sampleTotal==0?1f:Math.Max(0f,Math.Min(1f,totalDone/(float)sampleTotal));
+                            string eta=rate>0?Math.Ceiling(Math.Max(0,sampleTotal-totalDone)/rate).ToString("F0")+" s":"--";
+                            BmdStatus=FormattableString.Invariant($"GFA {totalDone}/{sampleTotal} muestras | {rate:F1} muestras/s | resta aprox. {eta}");
+                        }
                     }
                     string suffix=BiofitBmdProtocol.AutoSuffix(snap,"SAMPLE");
                     foreach(string line in cached)result.Add(line+suffix);
