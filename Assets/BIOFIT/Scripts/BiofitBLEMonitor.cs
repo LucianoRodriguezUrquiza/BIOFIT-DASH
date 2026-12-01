@@ -94,7 +94,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
     public bool RightTrackerConnected => right.connection==ConnectedLabel;
     public int LeftTrackerFirmware => LeftTrackerConnected?left.firmwareVersion:0;
     public int RightTrackerFirmware => RightTrackerConnected?right.firmwareVersion:0;
-    public bool CanStartCapture => !gameCaptureActive&&!eventCapture.Recording&&!CaptureSaving&&!ExportBusy&&!BmdBusy&&!busy&&RawOperation.IsCompleted;
+    public bool CanStartCapture => !gameCaptureActive&&!eventCapture.Recording&&!CaptureSaving&&!ExportBusy&&!BmdBusy&&!busy&&RawOperation.IsCompleted&&string.IsNullOrEmpty(GfaStartBlockReason);
     public bool CanExportCapture => !gameCaptureActive&&!CaptureSaving&&!ExportBusy&&!BmdBusy;
     public Task FinishAndExportCompletion {get;private set;}=Task.CompletedTask;
 
@@ -409,6 +409,11 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
             if(!string.Equals(SavedCapturePath,expected,StringComparison.Ordinal)||
                 CaptureFileStatus.StartsWith("ERROR",StringComparison.Ordinal))
                 throw new System.IO.IOException("La sesion actual no se guardo correctamente");
+            if(BmdAutoPending&&autoOwner==expected)
+            {
+                ExportStatus="Descargando firmware GFA de ambos trackers...";
+                await DownloadCurrentGfa(expected);
+            }
             ExportStatus="Validando sesion actual para Descargas...";
             await RequestExportAsync(false,expected);
         }
@@ -417,6 +422,14 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
             ExportStatus="ERROR finalizacion/exportacion: "+ex.Message+" (datos privados conservados)";
             ExportBusy=false;
         }
+    }
+    public bool RetryCurrentGfaExport()
+    {
+        if(!GfaRetryCurrent||GameCaptureActive||CaptureSaving||ExportBusy||BmdBusy)return false;
+        ExportBusy=true;
+        ExportStatus="Recuperando GFA de la sesion actual...";
+        FinishAndExportCompletion=FinishAndExportAsync(SavedCapturePath);
+        return true;
     }
     public void OnBiofitExportResult(string messageFromAndroid)
     {
@@ -578,6 +591,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
     public bool StartGameCapture()
     {
         if(!CanStartCapture) return false;
+        GfaCaptureIssue="";
         string name="BIOFIT_v0911_"+DateTime.UtcNow.ToString("yyyyMMdd_HHmmss")+"_"+Guid.NewGuid().ToString("N").Substring(0,8)+".csv";
         sessionFile=new BiofitSessionFile(System.IO.Path.Combine(Application.persistentDataPath,name),eventCapture.Csv.Split('\n')[0].TrimEnd('\r'));
         eventCapture.RowSink=row=>sessionFile.Add(row);
