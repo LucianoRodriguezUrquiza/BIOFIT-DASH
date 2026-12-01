@@ -311,7 +311,7 @@ assert len(seen) >= 3, "Published user edits missing"
 editor = (root / "Assets/BIOFIT/GeomeTry/Editor/BiofitLevelEditor.cs").read_text()
 runtime = (root / "Assets/BIOFIT/GeomeTry/BiofitStereoLocalRuntime.cs").read_text()
 assert editor.lstrip().startswith("#if UNITY_EDITOR")
-assert "EditorWindow" in editor and "BIOFIT/Level Editor/Abrir editor" in editor
+assert "EditorWindow" in editor and '[MenuItem("BIOFIT/Level Editor", false, 101)]' in editor
 assert "#if UNITY_EDITOR" in runtime and "BIOFIT_EDITOR_TEST_PATH" in runtime
 assert "collisionMode" in runtime and "deathMask" in runtime
 assert "BuildV63Completion()" in ui

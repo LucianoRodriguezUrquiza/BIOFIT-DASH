@@ -2,6 +2,15 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 string[] sources = {
+    "Assets/BIOFIT/Editor/BiofitBuildAndroidPhaseExp.cs",
+    "Assets/BIOFIT/Editor/BiofitPrepararDash.cs",
+    "Assets/BIOFIT/Editor/BiofitPrepararEscenaBLE.cs",
+    "Assets/BIOFIT/Editor/BiofitPrepararLaboratorio.cs",
+    "Assets/BIOFIT/Editor/BiofitVerificarDash.cs",
+    "Assets/BIOFIT/Editor/BiofitVerificarInputEngine.cs",
+    "Assets/BIOFIT/Editor/BiofitVerificarSaltoBilateral.cs",
+    "Assets/BIOFIT/GeomeTry/Editor/BiofitGeomeTryOriginalBuild.cs",
+    "Assets/BIOFIT/GeomeTry/Editor/BiofitMenuV6Installer.cs",
     "Assets/BIOFIT/GeomeTry/BiofitGeometryUX.cs",
     "Assets/BIOFIT/GeomeTry/BiofitPlayback.cs",
     "Assets/BIOFIT/Scripts/BiofitBilateralJumpDetector.cs",

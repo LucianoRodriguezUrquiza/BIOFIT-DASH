@@ -1,3 +1,5 @@
+> **Acceso vigente desde V6.7.1:** BIOFIT → Level Editor, sin submenú. Las funciones del editor no cambian; el resto de esta guía es histórico cuando menciona rutas de menú antiguas.
+
 # Guía vigente tras consolidación V6.4
 
 La V6.4 fue aprobada por el usuario el 26/11/2026. [Consolidación y estado CI](CONSOLIDACION_V64.md). El botón Publicar delta experimental conserva su nombre, pero publica exclusivamente el JSON y el índice en la rama local autorizada y sincronizada; main es el destino después de la consolidación. No recrear niveles-mejorados si se retira. El instalador histórico y las menciones a V6.3 estable/niveles-mejorados de abajo describen el estado anterior. No ejecutar el instalador histórico sobre main V6.4. Sincronizar mediante Git sin sustituir Active ni Original locales.

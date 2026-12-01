@@ -15,6 +15,7 @@ jobs:
       - run: python3 tests/check_geometry_original.py
       - run: python3 tests/check_geometry_navigation.py
       - run: python3 tests/check_geometry_ux.py
+      - run: python3 tests/check_development_menu.py
       - run: python3 tests/check_v67_playback.py
       - run: python3 tests/check_bmd_v2.py
       - run: python3 tests/check_joystick_diagnostic.py

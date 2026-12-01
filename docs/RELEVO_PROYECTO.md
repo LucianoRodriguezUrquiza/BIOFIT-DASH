@@ -1,3 +1,15 @@
+# BIOFIT DASH V6.7.1 — Limpieza de herramientas de desarrollo (01/12/2026)
+
+**Versión vigente de trabajo en `main`, aprobada por el usuario como actualización de mantenimiento.** Se conserva la V6.7 FINAL como base funcional sin cambios de gameplay, firmware, BLE, perfil 15, cooldowns, niveles ni exportación CSV. El menú superior de Unity **BIOFIT** tiene exactamente tres accesos directos:
+
+- **Abrir Main Menu**: abre la escena principal existente; pulsar Play para ejecutarla.
+- **Level Editor**: abre el editor de niveles existente.
+- **Compilar APK**: usa el compilador vigente de tres modos (BLE LEGACY), con sus verificaciones y salida a Builds.
+
+Se retiran los otros 16 accesos históricos, no sus métodos internos. No ejecutar instaladores antiguos ni buscar los submenús anteriores. Actualizar con Unity cerrado mediante `git pull --ff-only` en main; no reinstalar recursos ni alterar archivos locales. Véase [CONSOLIDACION_V671.md](CONSOLIDACION_V671.md) para alcance y validación. Las instrucciones siguientes son históricas cuando mencionan nombres de menú anteriores.
+
+---
+
 # BIOFIT DASH — V6.7 FINAL · referencia funcional (01/12/2026)
 
 **Validación automatizada de cierre:** 5/5 trabajos aprobados en [`ed6fc53`](https://github.com/LucianoRodriguezUrquiza/BIOFIT-DASH/commit/ed6fc53f44f5addb1c2a34f50610d19d8ea6a4c5), [GitHub Actions 46683927719](https://github.com/LucianoRodriguezUrquiza/BIOFIT-DASH/actions/runs/46683927719): regresión integral, sintaxis C#, compatibilidad Windows, replay firmware y exportación Android (contratos fuente). El cierre documental posterior no cambia código ni tests. Esta validación no certifica una APK física.

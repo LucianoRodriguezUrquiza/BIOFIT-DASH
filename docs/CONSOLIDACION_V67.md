@@ -1,3 +1,5 @@
+> **Actualización V6.7.1:** los tres accesos vigentes son BIOFIT → Abrir Main Menu, BIOFIT → Level Editor y BIOFIT → Compilar APK. El compilador y la base funcional descrita aquí permanecen intactos. Ver [CONSOLIDACION_V671.md](CONSOLIDACION_V671.md).
+
 # BIOFIT DASH V6.7 FINAL — cierre de etapa (01/12/2026)
 
 ## 1. Identificación y decisión
@@ -37,7 +39,7 @@ El usuario reporta que perfil 15 con 600 ms funciona bastante bien y que puede a
 - Las pruebas host no sustituyen una compilación Unity ni una prueba BLE/Android física. El usuario acepta esta versión como final, pero no hay informe explícito de instalación y prueba de la APK consolidada posterior a be8178a, ni SHA de la APK. Pendiente comprobar perfil 15 en ambos FW231 tras reinicio/reconexión, relojes, gameplay, exportación de exactamente un CSV y tiempo real de exportación. Tampoco se acredita validación biomecánica poblacional. No se inventan mediciones ni se da por certificada una APK no observada.
 
 ## 5. Operación habitual
-Unity cerrado al sincronizar: `git pull --ff-only` en la rama actual. Tras consolidación de main, `git fetch origin`, `git switch main`, `git pull --ff-only`; detenerse si Git avisa de conflictos locales. No reset, clean, git add . ni reinstalar recursos. Compilar desde BIOFIT → GeomeTry ORIGINAL → 9. Compilar BIOFIT 3 MODOS (BLE LEGACY). Conectar ambos trackers, confirmar perfil 15 y relojes, elegir cooldown, iniciar registro, jugar, finalizar y descargar. Si hay fallo, enviar CSV y mensaje. No hace falta recuperar los bancos antiguos; se congelan si estaban activos y se preservan sin descargar ni borrar.
+Unity cerrado al sincronizar: `git pull --ff-only` en la rama actual. Tras consolidación de main, `git fetch origin`, `git switch main`, `git pull --ff-only`; detenerse si Git avisa de conflictos locales. No reset, clean, git add . ni reinstalar recursos. Compilar desde BIOFIT → Compilar APK (mismo compilador anterior de tres modos BLE LEGACY). Conectar ambos trackers, confirmar perfil 15 y relojes, elegir cooldown, iniciar registro, jugar, finalizar y descargar. Si hay fallo, enviar CSV y mensaje. No hace falta recuperar los bancos antiguos; se congelan si estaban activos y se preservan sin descargar ni borrar.
 
 ## 6. Próxima fase: niveles
 Mantener detector/firmware/physics sin cambios. Diseñar saltos obligatorios a intervalos mayores que el cooldown, con margen para aterrizaje y variabilidad. A 1x, 700–800 ms es punto de partida exigente, 800–1000 ms más conservador; validar jugando, no asumir garantía. El editor conserva recursos privados en CampaignV5 (1–3) y CampaignV67 (4–5); conservar Active.json, Base.json, Original.json, Builds, música, sprites, .meta y borradores. Nunca reinstalar paquetes V67/CF1/Fidelidad2 sobre los niveles editados. Publicar únicamente deltas autorizados e índice, no mapas completos. Runner sigue en repositorio separado.
