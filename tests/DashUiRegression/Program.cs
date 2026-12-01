@@ -188,6 +188,10 @@ class Program
         // Real detector -> real Dash callback -> shared command -> real physics.
         // Connection flags/Unity API are host shims, not a radio test.
         var fieldFlags=BindingFlags.Instance|BindingFlags.NonPublic;
+        // The following legacy callback test intentionally bypasses radio,
+        // profile negotiation and clock alignment. The consolidated profile
+        // guard is covered by ReceiverRegression.BmdIntegration.FixedProfile.
+        typeof(BiofitBLEMonitor).GetField("diagnosticResearchMode",fieldFlags).SetValue(monitor,true);
         foreach(string side in new[]{"left","right"}) {
             var tracker=typeof(BiofitBLEMonitor).GetField(side,fieldFlags).GetValue(monitor);
             tracker.GetType().GetField("connection").SetValue(tracker,"CONECTADO - NOTIFICACIONES ACTIVAS");

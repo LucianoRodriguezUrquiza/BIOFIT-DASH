@@ -326,7 +326,10 @@ import sys
 import tempfile
 
 def run(*args, cwd=None):
-    return subprocess.run(args, cwd=cwd, text=True, capture_output=True, check=True).stdout.strip()
+    result = subprocess.run(args, cwd=cwd, text=True, encoding="utf-8", errors="replace", capture_output=True)
+    if result.returncode:
+        raise RuntimeError(f"Command failed ({result.returncode}): {args!r}\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}")
+    return result.stdout.strip()
 
 def digest(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
@@ -348,20 +351,23 @@ for branch in ("main", "niveles-mejorados", "v6.5-desarrollo"):
         run("git", "init", "-b", branch, str(repo))
         run("git", "config", "user.name", "BIOFIT CI", cwd=repo)
         run("git", "config", "user.email", "ci@example.invalid", cwd=repo)
+        run("git", "config", "commit.gpgsign", "false", cwd=repo)
         (repo / ".gitignore").write_text("Assets/\n")
         folder = repo / "tools/level_editor/changes"
         folder.mkdir(parents=True)
         (folder / "INDEX.md").write_text("# Test index\n")
         run("git", "add", ".gitignore", "tools/level_editor/changes/INDEX.md", cwd=repo)
         run("git", "commit", "-m", "fixture", cwd=repo)
-        run("git", "remote", "add", "origin", str(remote), cwd=repo)
+        # Git on Windows accepts forward-slash absolute paths. Use the same
+        # canonical separator as the publisher's origin authorization check.
+        run("git", "remote", "add", "origin", remote.as_posix(), cwd=repo)
         run("git", "push", "-u", "origin", branch, cwd=repo)
         active = repo / "Assets/BIOFIT/Resources/BiofitStereoLocal/CampaignV5/1/Active.json"
         active.parent.mkdir(parents=True)
         active.write_text(base)
         file = folder / "BIOFIT_level_1_20261126_120000.json"
         file.write_text(json.dumps(delta, separators=(",", ":")))
-        cmd = [sys.executable, str(publisher), "--proyecto", str(repo), "--delta", str(file)]
+        cmd = [sys.executable, "-X", "utf8", str(publisher), "--proyecto", str(repo), "--delta", str(file)]
         assert digest(target) in run(*cmd)
         assert "OK DELTA PUBLICADO" in run(*cmd, "--publicar")
         assert active.read_text() == base
@@ -372,14 +378,14 @@ for branch in ("main", "niveles-mejorados", "v6.5-desarrollo"):
             run("git", "push", "origin", "--delete", branch, cwd=repo)
             again = folder / "BIOFIT_level_1_20261126_120001.json"
             again.write_text(file.read_text())
-            denied = subprocess.run([sys.executable, str(publisher), "--proyecto", str(repo),
-                                     "--delta", str(again), "--publicar"], text=True, capture_output=True)
+            denied = subprocess.run([sys.executable, "-X", "utf8", str(publisher), "--proyecto", str(repo),
+                                     "--delta", str(again), "--publicar"], text=True, encoding="utf-8", capture_output=True)
             assert denied.returncode != 0 and "Rama remota ausente" in denied.stderr
             assert not run("git", "ls-remote", "--heads", "origin", branch, cwd=repo)
         # Delta application is separate from publication, and preserves unknown source metadata.
         assert "OK ACTIVE LOCAL" in run(*cmd, "--aplicar")
         assert active.read_text() == target
-        denied = subprocess.run(cmd + ["--aplicar"], text=True, capture_output=True)
+        denied = subprocess.run(cmd + ["--aplicar"], text=True, encoding="utf-8", capture_output=True)
         assert denied.returncode != 0 and active.read_text() == target
 print("PASS: local Git publisher main/legacy branch, selective paths, deleted-branch guard and delta reconstruction")
 
