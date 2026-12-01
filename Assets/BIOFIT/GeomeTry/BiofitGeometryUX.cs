@@ -421,7 +421,9 @@ namespace Biofit.GeomeTryOriginal
                 Fill("Fondo exterior BIOFIT", hostRect, sceneName==Custom?new Color32(75,75,75,255):Blue);
             // Extend the decorative background into phone gutters. Keep the
             // canonical safe-area stage (buttons and text) aspect-correct.
-            Texture2D extension=sceneName==Menu&&menuV6!=null?menuV6[0]:
+            Texture2D skinBackdrop=sceneName==Custom?Resources.Load<Texture2D>("BiofitUi/VehicleMenu/vehicle_menu_bg"):null;
+            Texture2D extension=sceneName==Custom?(skinBackdrop!=null?skinBackdrop:SkinBackground()):
+                sceneName==Menu&&menuV6!=null?menuV6[0]:
                 sceneName==Select?Resources.Load<Texture2D>("BiofitUi/LevelSelectV67/background"):
                 sceneName==Settings&&!bmdPage&&!cooldownPage&&!joystickPage?Resources.Load<Texture2D>("BiofitUi/SettingsMenu/settings_menu_bg"):null;
             if(extension!=null)
@@ -431,6 +433,7 @@ namespace Biofit.GeomeTryOriginal
                 viewportExtension=ext.gameObject.AddComponent<RawImage>();
                 extension.wrapMode=TextureWrapMode.Clamp;
                 viewportExtension.texture=extension;viewportExtension.raycastTarget=false;
+                if(sceneName==Custom && skinBackdrop!=null)viewportExtension.color=new Color(.82f,.82f,.82f,1f);
             }
             safeRoot = Rect("BIOFIT Android safe area", hostRect,
                 new Vector2(.5f, .5f), Vector2.zero, Vector2.zero);
@@ -484,6 +487,10 @@ namespace Biofit.GeomeTryOriginal
             float sy = safeRoot.rect.height / 900f;
             float scale = Mathf.Clamp(Mathf.Min(sx, sy), .1f, 4f);
             designStage.localScale = new Vector3(scale, scale, 1f);
+            // Only the skin selector uses the extra horizontal safe-area space.
+            // Cap at 20:9 to keep controls reachable even on ultrawide monitors.
+            float skinWidth=Mathf.Clamp(safeRoot.rect.width/scale,1600f,2000f);
+            designStage.sizeDelta=new Vector2(currentScene==Custom?skinWidth:1600f,900f);
             designStage.anchoredPosition = Vector2.zero;
             if(viewportExtension!=null)
             {
@@ -491,6 +498,13 @@ namespace Biofit.GeomeTryOriginal
                 float stageHeight=stageWidth*900f/1600f;
                 float x=area.center.x-stageWidth*.5f,y=area.center.y-stageHeight*.5f;
                 viewportExtension.uvRect=new Rect(-x/stageWidth,-y/stageHeight,width/stageWidth,height/stageHeight);
+                if(currentScene==Custom)
+                {
+                    Rect crop=viewportExtension.texture==skinGradient?new Rect(0,0,1,1):SkinBackdropCrop(viewportExtension.texture);
+                    Rect uv=viewportExtension.uvRect;
+                    viewportExtension.uvRect=new Rect(crop.x+uv.x*crop.width,crop.y+uv.y*crop.height,
+                        uv.width*crop.width,uv.height*crop.height);
+                }
             }
         }
 
@@ -1271,7 +1285,14 @@ namespace Biofit.GeomeTryOriginal
             var image=Rect(name,parent,new Vector2(.5f,.5f),size,offset).gameObject.AddComponent<Image>();
             RoundedMenuSurface(image,radius,color);return image;
         }
-        private RectTransform RoundedMenuPanel(string name,Transform parent,Vector2 anchor,Vector2 size,bool major)
+        private static void StretchSkinHorizontal(RectTransform rect,float left,float right,float inset)
+        {
+            rect.anchorMin=new Vector2(left,rect.anchorMin.y);
+            rect.anchorMax=new Vector2(right,rect.anchorMax.y);
+            rect.offsetMin=new Vector2(inset,rect.offsetMin.y);
+            rect.offsetMax=new Vector2(-inset,rect.offsetMax.y);
+        }
+        private RectTransform RoundedMenuPanel(string name,Transform parent,Vector2 anchor,Vector2 size,bool major,bool stretchSkin=false)
         {
             var plate=Rect(name,parent,anchor,size,Vector2.zero);
             int radius=Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(size.x,size.y)*.18f),6,major?24:18);
@@ -1283,10 +1304,15 @@ namespace Biofit.GeomeTryOriginal
                 var shadow=plate.gameObject.AddComponent<Shadow>();
                 shadow.effectColor=new Color(0,0,0,.65f);shadow.effectDistance=new Vector2(4,-5);
             }
-            RoundedMenuLayer("Bisel azul "+name,plate,size-new Vector2(rim*2,rim*2),Vector2.zero,
+            var bevel=RoundedMenuLayer("Bisel azul "+name,plate,size-new Vector2(rim*2,rim*2),Vector2.zero,
                 radius-rim,major?new Color32(79,177,207,255):new Color32(69,98,126,255));
-            RoundedMenuLayer("Centro opaco "+name,plate,size-new Vector2(inner*2,inner*2),Vector2.zero,
+            var center=RoundedMenuLayer("Centro opaco "+name,plate,size-new Vector2(inner*2,inner*2),Vector2.zero,
                 radius-inner,major?new Color32(22,37,58,255):new Color32(34,45,61,255));
+            if(stretchSkin)
+            {
+                StretchSkinHorizontal(bevel.rectTransform,0f,1f,rim);
+                StretchSkinHorizontal(center.rectTransform,0f,1f,inner);
+            }
             return plate;
         }
         private RectTransform SkinPlate(string name,Transform parent,Vector2 anchor,Vector2 size)
@@ -1340,19 +1366,25 @@ namespace Biofit.GeomeTryOriginal
             }
         }
 
+        private static Rect SkinBackdropCrop(Texture texture)
+        {
+            if(texture==null)return new Rect(0,0,1,1);
+            float aspect=texture.width/(float)Mathf.Max(1,texture.height);
+            float target=1600f/900f;
+            float w=Mathf.Min(1f,target/aspect),h=Mathf.Min(1f,aspect/target);
+            return new Rect((1f-w)*.5f,(1f-h)*.5f,w,h);
+        }
         private void BuildSkinSelection()
         {
-            // Rebuilds in the existing 1600x900 safe-area stage, only this scene.
+            // Keep the central artwork 16:9. Only the decorative gutters and
+            // horizontal distribution of controls adapt to the safe-area width.
             var vehicleBackground=Resources.Load<Texture2D>("BiofitUi/VehicleMenu/vehicle_menu_bg");
             var bg=Rect("Fondo personalizacion",canvasRoot,new Vector2(.5f,.5f),new Vector2(1600,900),Vector2.zero).gameObject.AddComponent<RawImage>();
             bg.texture=vehicleBackground!=null?vehicleBackground:SkinBackground();
             bg.raycastTarget=false;
             // Only a tiny aspect-fill crop for the supplied 1672x941 image.
             if(vehicleBackground!=null){
-                float aspect=vehicleBackground.width/(float)vehicleBackground.height;
-                float target=1600f/900f;
-                float w=Mathf.Min(1f,target/aspect),h=Mathf.Min(1f,aspect/target);
-                bg.uvRect=new Rect((1f-w)*.5f,(1f-h)*.5f,w,h);
+                bg.uvRect=SkinBackdropCrop(vehicleBackground);
                 bg.color=new Color(.82f,.82f,.82f,1f);
             }
             var heading=SkinPlate("Fondo titulo personaje",canvasRoot,new Vector2(.5f,.89f),new Vector2(570,80));
@@ -1367,6 +1399,7 @@ namespace Biofit.GeomeTryOriginal
             MenuText("Skin actual",current,count>0?labels[skinTab]+" "+(selected+1)+" / "+count:labels[skinTab],
                 new Vector2(.5f,.5f),new Vector2(286,34),Vector2.zero,23,Color.white);
             var separator=Rect("Separador categorias",canvasRoot,new Vector2(.5f,.615f),new Vector2(1100,3),Vector2.zero).gameObject.AddComponent<Image>();
+            StretchSkinHorizontal(separator.rectTransform,.125f,.875f,50f);
             separator.color=new Color(1,1,1,.55f);separator.raycastTarget=false;
             for(int tab=0;tab<3;tab++){
                 int choice=tab;
@@ -1383,8 +1416,10 @@ namespace Biofit.GeomeTryOriginal
                 SkinCategoryIcon(iconRoot,tab);
                 MenuText("Nombre categoria",button.transform,labels[tab],new Vector2(.5f,.15f),new Vector2(140,28),Vector2.zero,21,Color.white);
             }
-            var panel=RoundedMenuPanel("Panel de skins",canvasRoot,new Vector2(.5f,.295f),new Vector2(1100,300),true);
+            var panel=RoundedMenuPanel("Panel de skins",canvasRoot,new Vector2(.5f,.295f),new Vector2(1100,300),true,true);
+            StretchSkinHorizontal(panel,.125f,.875f,50f);
             var grid=Rect("Interior grilla skins",panel,new Vector2(.5f,.5f),new Vector2(1076,276),Vector2.zero);
+            StretchSkinHorizontal(grid,0f,1f,12f);
             if(count==0){
                 MenuText("Arte ausente",panel,skinTab==0?"NO SE ENCONTRO SKINS.PNG":"IMPORTA EL ARTE LOCAL V6.5",new Vector2(.5f,.5f),new Vector2(970,90),Vector2.zero,28,Color.white);
             }else{

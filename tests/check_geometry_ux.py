@@ -123,6 +123,32 @@ assert 'new Vector2(128,128)' in selector
 assert 'MenuText("Titulo personajes"' in selector
 assert .125*1600+38 < .5*1600-550
 assert .875*1600-38 > .5*1600+550
+# Customisation alone expands horizontally; artwork and tiles retain aspect.
+assert 'sceneName==Custom?(skinBackdrop!=null?skinBackdrop:SkinBackground())' in ui
+assert 'currentScene==Custom?skinWidth:1600f' in ui
+assert 'Mathf.Clamp(safeRoot.rect.width/scale,1600f,2000f)' in ui
+assert 'bg.uvRect=SkinBackdropCrop(vehicleBackground);' in selector
+assert 'crop.x+uv.x*crop.width,crop.y+uv.y*crop.height' in ui
+assert 'StretchSkinHorizontal(panel,.125f,.875f,50f);' in selector
+assert 'StretchSkinHorizontal(grid,0f,1f,12f);' in selector
+assert 'StretchSkinHorizontal(bevel.rectTransform,0f,1f,rim);' in plate
+assert 'StretchSkinHorizontal(center.rectTransform,0f,1f,inner);' in plate
+for screen_w,screen_h,inset_x,inset_y in ((1920,1080,0,0),(2400,1080,0,0),
+        (2340,1080,70,20),(1536,691,0,0),(800,600,0,0),(3440,1440,100,40)):
+    safe_w,safe_h=screen_w-2*inset_x,screen_h-2*inset_y
+    scale=min(safe_w/1600,safe_h/900)
+    stage=max(1600,min(2000,safe_w/scale))
+    panel=.75*stage-100
+    grid=panel-24
+    assert stage*scale<=safe_w+1e-6
+    assert 94<grid/10 and 84<276/3
+    assert .125*stage+38<stage/2-panel/2
+    assert .875*stage-38>stage/2+panel/2
+    assert .08*stage-44>0 and .08*stage+44<stage/2-285
+    assert .125*stage>160 # category centers separated by their width
+    if screen_w==1920:assert panel==1100
+    if screen_w==2400:assert panel==1400
+print("PASS: responsive skin menu, safe gutters, 30 undistorted tiles and arrow spacing")
 assert "GridLayoutGroup layout" not in ui
 
 # 4. Truly alpha-keyed artwork: no hard-coded blue rectangles behind the logo.
