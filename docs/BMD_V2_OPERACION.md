@@ -8,3 +8,5 @@ Rama V6.7. Base 729d06d. Usuario solicitó simplificar interfaz, grabación auto
 - Pruebas host y CI; no Unity ni APK ejecutables en este entorno. No consolidar main antes de validación real.
 
 - Corrección durante CI: el exportador Editor usaba Verify(string), que rechazaba TRACE/GFA aunque VerifyFileStreaming los aceptaba. Se unifica la selección estricta de 15/21/28 columnas, permite nombres BIOFIT_BMD_/BIOFIT_GFA_ y verifica la copia exportada en integración. El primer ensayo CI detectó el problema; no afirmar éxito hasta nueva ejecución.
+
+- Android Descargas: si el proveedor permite consultar un documento ya publicado con el nombre exacto y el mismo tamaño y SHA256, reutilizarlo en vez de crear una copia duplicada. Nunca borrar ni sobreescribir documentos ajenos/diferentes. SAF conserva selección explícita; se permite exportar hasta 64 CSV por solicitud para archivos históricos con varios TRACE. Validación real del proveedor Android pendiente.

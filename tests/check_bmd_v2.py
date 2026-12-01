@@ -24,4 +24,9 @@ for w,h in [(1280,720),(2400,1080),(1536,691),(800,600),(1080,2400)]:
         sw=min(aw,ah*1600/900);sh=sw*900/1600
         assert sw<=aw+1e-6 and sh<=ah+1e-6
         assert abs(sw/sh-16/9)<1e-8
-print('PASS BMD V2 source contracts: GFA owner, guard, unified export, retry, concurrent fallback, safe area')
+java=read('Assets/BIOFIT/AndroidPlugins/BiofitExportBridge.java')
+assert 'hasIdenticalDownload(resolver, path)' in java and 'Arrays.equals(expected, digestStream(input))' in java
+assert java.index('if (hasIdenticalDownload(resolver, path))')<java.index('resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, meta)')
+assert 'MediaStore.MediaColumns.IS_PENDING + "=0"' in java
+assert 'files.length > 64' in java
+print('PASS BMD V2 source contracts: GFA owner, guard, unified export, retry, concurrent fallback, safe area, idempotent Downloads')

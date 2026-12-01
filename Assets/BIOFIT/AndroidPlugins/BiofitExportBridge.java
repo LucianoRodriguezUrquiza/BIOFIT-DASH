@@ -5,6 +5,8 @@ import android.app.Fragment;
 import android.app.FragmentManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.ContentUris;
+import android.database.Cursor;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -43,8 +45,8 @@ public final class BiofitExportBridge {
     }
 
     private static void requireInput(String[] files) throws Exception {
-        if (files == null || files.length == 0 || files.length > 2)
-            throw new IllegalArgumentException("Se esperan uno o dos CSV");
+        if (files == null || files.length == 0 || files.length > 64)
+            throw new IllegalArgumentException("Se esperan entre 1 y 64 CSV");
         for (String path : files)
             if (path == null || !new File(path).isFile())
                 throw new java.io.FileNotFoundException("Archivo privado no encontrado");
@@ -103,6 +105,47 @@ public final class BiofitExportBridge {
         return written;
     }
 
+    private static byte[] digestStream(InputStream input) throws Exception {
+        if (input == null) throw new java.io.IOException("Documento no legible");
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        byte[] buffer = new byte[BUFFER];
+        int count;
+        while ((count = input.read(buffer)) != -1)
+            if (count > 0) digest.update(buffer, 0, count);
+        return digest.digest();
+    }
+
+    // Only reuse a published, readable, exact-name file of identical content.
+    // Never overwrite or delete a user file. Scoped storage may hide other
+    // owners' documents; in that case a normal verified copy remains possible.
+    private static boolean hasIdenticalDownload(ContentResolver resolver, String path) {
+        Uri collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+        File source = new File(path);
+        String[] projection = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.SIZE};
+        String where = MediaStore.MediaColumns.DISPLAY_NAME + "=? AND "
+                + MediaStore.MediaColumns.RELATIVE_PATH + "=? AND "
+                + MediaStore.MediaColumns.IS_PENDING + "=0";
+        String[] args = {safeName(path), Environment.DIRECTORY_DOWNLOADS + "/"};
+        try (Cursor cursor = resolver.query(collection, projection, where, args, null)) {
+            if (cursor == null) return false;
+            byte[] expected = null;
+            while (cursor.moveToNext()) {
+                if (cursor.isNull(1) || cursor.getLong(1) != source.length()) continue;
+                try {
+                    if (expected == null)
+                        try (InputStream input = new FileInputStream(source)) {
+                            expected = digestStream(input);
+                        }
+                    Uri candidate = ContentUris.withAppendedId(collection, cursor.getLong(0));
+                    try (InputStream input = resolver.openInputStream(candidate)) {
+                        if (Arrays.equals(expected, digestStream(input))) return true;
+                    }
+                } catch (Exception unreadable) { /* preserve existing document */ }
+            }
+        } catch (Exception unavailable) { /* provider may restrict queries */ }
+        return false;
+    }
+
     /** Export to Downloads with a private original retained on every error. */
     public static void startDownloads(final Activity activity, final String[] files,
                                       final String receiver) {
@@ -119,6 +162,11 @@ public final class BiofitExportBridge {
                         send(receiver, "PROGRESS|D|" + index + "/" + files.length
                                 + "|" + safeName(path) + "|0");
 
+                        if (hasIdenticalDownload(resolver, path)) {
+                            send(receiver, "OK|D|" + index + "/" + files.length
+                                    + "|" + safeName(path) + "|ya verificado");
+                            continue;
+                        }
                         ContentValues meta = new ContentValues();
                         meta.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName(path));
                         meta.put(MediaStore.MediaColumns.MIME_TYPE, "text/csv");
