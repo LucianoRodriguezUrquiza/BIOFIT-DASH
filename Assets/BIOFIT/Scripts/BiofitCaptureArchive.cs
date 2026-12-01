@@ -20,16 +20,20 @@ public static class BiofitCaptureArchive
             if(line.Length>0) body+="# RESUMEN "+line.Replace('\r',' ')+"\n";
         return body+"# END_BIOFIT sha256="+Hash(body)+"\n";
     }
+    private const string TraceHeader="foot;generation;index;sensor_ms;up_mg;velocity_mm_s;activity_mg;gyro_x10;ax_mg;ay_mg;az_mg;gx_x10;gy_x10;gz_x10;flags;block_mask;profile;events;legacy_up_mg;adaptive_up_mg;dt_us";
+    private const string GfaHeader=TraceHeader+";failure_id;target_ms;receipt_ms;capture_flags;snapshot_state;snapshot_count;record_type";
+    private static int Columns(string header)=>header==TraceHeader?21:header==GfaHeader?28:
+        header.StartsWith("tipo;etapa;",StringComparison.Ordinal)?15:0;
     public static bool Verify(string text)
     {
         int end=text.LastIndexOf("# END_BIOFIT sha256=",StringComparison.Ordinal);
         if(end<0) return false;
         string body=text.Substring(0,end);
         if(text.Substring(end)!="# END_BIOFIT sha256="+Hash(body)+"\n") return false;
-        if(!body.StartsWith("tipo;etapa;",StringComparison.Ordinal)) return false;
         int rows=0,events=0,total=-1,expectedEvents=-1;
         bool finished=false;
         string[] lines=body.Split('\n');
+        int columns=Columns(lines[0]);if(columns==0)return false;
         for(int i=1;i<lines.Length;i++)
         {
             string line=lines[i];
@@ -44,7 +48,7 @@ public static class BiofitCaptureArchive
                 if(!int.TryParse(line.Split(';')[0].Substring(16),NumberStyles.Integer,CultureInfo.InvariantCulture,out expectedEvents))return false;
             }
             if(line[0]=='#')continue;
-            if(line.Split(';').Length!=15)return false;
+            if(line.Split(';').Length!=columns)return false;
             rows++;if(line.StartsWith("EV;",StringComparison.Ordinal))events++;
         }
         return finished && rows==total && events==expectedEvents;
@@ -74,9 +78,7 @@ public static class BiofitCaptureArchive
                     }
                     if(!header)
                     {
-                        if(line=="foot;generation;index;sensor_ms;up_mg;velocity_mm_s;activity_mg;gyro_x10;ax_mg;ay_mg;az_mg;gx_x10;gy_x10;gz_x10;flags;block_mask;profile;events;legacy_up_mg;adaptive_up_mg;dt_us")columns=21;
-                        else if(line=="foot;generation;index;sensor_ms;up_mg;velocity_mm_s;activity_mg;gyro_x10;ax_mg;ay_mg;az_mg;gx_x10;gy_x10;gz_x10;flags;block_mask;profile;events;legacy_up_mg;adaptive_up_mg;dt_us;failure_id;target_ms;receipt_ms;capture_flags;snapshot_state;snapshot_count;record_type")columns=28;
-                        else if(!line.StartsWith("tipo;etapa;",StringComparison.Ordinal))return false;
+                        columns=Columns(line);if(columns==0)return false;
                         header=true;
                     }
                     else if(line.StartsWith("# filas_total=",StringComparison.Ordinal))

@@ -147,7 +147,10 @@ static class BmdIntegration
         int leftRequests=l.BlockRequests;
         r.FailBlocks=false;
         Check(m.RetryCurrentGfaExport(),"retry");await m.FinishAndExportCompletion;
-        Check(!m.ExportBusy&&!m.BmdAutoPending&&m.ExportStatus.StartsWith("EDITOR: 2")&&BiofitCaptureArchive.VerifyFileStreaming(m.BmdTracePath),"one master and one verified GFA exported");
+        Check(!m.ExportBusy&&!m.BmdAutoPending&&m.ExportStatus.StartsWith("EDITOR: 2")&&BiofitCaptureArchive.VerifyFileStreaming(m.BmdTracePath),"one master and one verified GFA exported: "+m.ExportStatus);
+        Check(BiofitCaptureArchive.Verify(System.IO.File.ReadAllText(m.BmdTracePath)),"legacy verifier accepts strict GFA schema");
+        string copy=System.IO.Path.Combine(UnityEngine.Application.persistentDataPath,"BiofitEditorExports",System.IO.Path.GetFileName(m.BmdTracePath));
+        Check(BiofitCaptureArchive.VerifyFileStreaming(copy),"exported GFA copy integrity");
         Check(l.BlockRequests==leftRequests,"retry reuses verified left cache");
         Check(System.IO.Path.GetFileName(m.BmdTracePath).StartsWith(System.IO.Path.GetFileNameWithoutExtension(m.SavedCapturePath)+"_TRACE_GFA_"),"current owner only");
         Console.WriteLine("PASS unified GFA: clock guard, failure, cache-preserving retry, paired export");

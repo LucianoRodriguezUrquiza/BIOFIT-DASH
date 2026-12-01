@@ -32,7 +32,9 @@ public static class BiofitAndroidExport
                 throw new FileNotFoundException("No hay un CSV privado para exportar");
 
             string name = Path.GetFileName(path);
-            if (!name.StartsWith("BIOFIT_v0", StringComparison.Ordinal) ||
+            if (!(name.StartsWith("BIOFIT_v0", StringComparison.Ordinal)||
+                  name.StartsWith("BIOFIT_BMD_", StringComparison.Ordinal)||
+                  name.StartsWith("BIOFIT_GFA_", StringComparison.Ordinal)) ||
                 !name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Nombre de archivo BIOFIT no valido");
 
