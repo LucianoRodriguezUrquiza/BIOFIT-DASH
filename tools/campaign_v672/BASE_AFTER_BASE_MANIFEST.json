@@ -1,0 +1,10 @@
+{
+  "slot": 5,
+  "name": "Base After Base",
+  "campaign": "CampaignV672",
+  "active": 2146,
+  "activeSha256": "2e794a73cf914de83fdccc9ef8c4ce24c8474343798526207ff0d43b017a98d5",
+  "sourceSha256": "a4d6c6faf925054ad3466805293efa369b1072df26b50417af6338fc09ea2e64",
+  "distribution": "BIOFIT_BaseAfterBase_V672.zip",
+  "evidence": "SHA-256 of payload Active.json independently checked against local distribution archive."
+}

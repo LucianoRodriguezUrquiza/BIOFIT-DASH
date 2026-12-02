@@ -19,7 +19,7 @@ namespace Biofit.LevelEditing
     public sealed class BiofitLevelEditor : EditorWindow
     {
         static readonly string[] Names={"Stereo Madness","Back on Track","Polargeist","Dry Out","Base After Base"};
-        static readonly string[] Kinds={"solid","hazard","decoration","cubePortal","ballPortal","spiderPortal","miniPortal","normalSizePortal","gravityUp","gravityDown","pad","pinkPad","redPad","gravityPad","orb","pinkOrb","redOrb","blueOrb","greenOrb","coin","backgroundColor","groundColor","enterEffect"};
+        static readonly string[] Kinds={"solid","hazard","decoration","cubePortal","ballPortal","spiderPortal","miniPortal","normalSizePortal","gravityUp","gravityDown","pad","pinkPad","redPad","violetPad","gravityPad","orb","pinkOrb","redOrb","blueOrb","greenOrb","coin","backgroundColor","groundColor","enterEffect"};
         static readonly string[] Collisions={"Original (según tipo)","Decoración / sin contacto","Plataforma sin muerte lateral","Letal al tocar (caja)","Plataforma + muerte lateral"};
         static readonly string[] Mask={"Cube / invertido","Ball","Spider","Ship"};
         const string SpriteDir="Assets/BIOFIT/Resources/BiofitStereoLocal/Sprites/";
@@ -76,7 +76,7 @@ namespace Biofit.LevelEditing
         string KnownActive=>Path.Combine(Work,"Active.sha256");
         static string Hash(string s){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(s))).Replace("-","").ToLowerInvariant();}
         static Item Clone(Item i)=>JsonUtility.FromJson<Item>(JsonUtility.ToJson(i));
-        static bool IsInteraction(Item i)=>i.kind.EndsWith("Portal")||i.kind=="gravityUp"||i.kind=="gravityDown"||i.kind=="pad"||i.kind=="pinkPad"||i.kind=="redPad"||i.kind=="gravityPad"||Biofit.GeomeTryOriginal.BiofitV5Interaction.IsOrbKind(i.kind)||i.kind=="coin";
+        static bool IsInteraction(Item i)=>i.kind.EndsWith("Portal")||i.kind=="gravityUp"||i.kind=="gravityDown"||i.kind=="pad"||i.kind=="pinkPad"||i.kind=="redPad"||i.kind=="violetPad"||i.kind=="gravityPad"||Biofit.GeomeTryOriginal.BiofitV5Interaction.IsOrbKind(i.kind)||i.kind=="coin";
         static bool IsTrigger(Item i)=>i.kind=="backgroundColor"||i.kind=="groundColor"||i.kind=="enterEffect";
         [MenuItem("BIOFIT/Level Editor", false, 101)]
         static void Open(){var w=GetWindow<BiofitLevelEditor>("BIOFIT Level Editor");w.minSize=new Vector2(870,510);w.Show();}
@@ -156,7 +156,7 @@ namespace Biofit.LevelEditing
             for(int i=1;i<=7;i++)Template(i,i==5?"decoration":"solid",30,30,new[]{"square_"+i.ToString("D2")},i==5?1:5,i==5?-7:2);
             Template(8,"hazard",30,30,new[]{"spike_01"});Template(9,"hazard",30.25f,26,new[]{"pit_01"});Template(39,"hazard",30,13.5f,new[]{"spike_02"});Template(103,"hazard",20,19,new[]{"spike_03"});
             Template(40,"solid",30,13.5f,new[]{"plank_01"});Template(62,"solid",30,16,new[]{"square_b_01"});Template(68,"solid",30,16,new[]{"square_b_06"});
-            Template(35,"pad",25,4,new[]{"bump_01"},3,12);Template(140,"pinkPad",25,5,new[]{"bump_03"},3,12);Template(900001,"redPad",25,4,new[]{"bump_03"},3,12);Template(67,"gravityPad",25,6,new[]{"gravbump_01"},3,12);Template(36,"orb",30,30,new[]{"ring_01"},3,12);
+            Template(35,"pad",25,4,new[]{"bump_01"},3,12);Template(140,"pinkPad",25,5,new[]{"bump_03"},3,12);Template(900006,"violetPad",25,5,new[]{"bump_03"},3,12);Template(900001,"redPad",25,4,new[]{"bump_03"},3,12);Template(67,"gravityPad",25,6,new[]{"gravbump_01"},3,12);Template(36,"orb",30,30,new[]{"ring_01"},3,12);
             Template(900002,"pinkOrb",30,30,new[]{"ring_01"},3,12);
             Template(900003,"redOrb",30,30,new[]{"ring_01"},3,12);
             Template(900004,"blueOrb",30,30,new[]{"ring_01"},3,12);
@@ -485,7 +485,7 @@ namespace Biofit.LevelEditing
         }
         static string Friendly(string kind)
         {
-            switch(kind){case "solid":return "Bloque / plataforma";case "hazard":return "Pincho / peligro";case "decoration":return "Decoración";case "cubePortal":return "Portal Cube";case "ballPortal":return "Portal Ball";case "spiderPortal":return "Portal Spider";case "miniPortal":return "Portal mini (rosa)";case "normalSizePortal":return "Portal tamaño normal (verde)";case "pad":return "Impulso amarillo";case "pinkPad":return "Impulso rosa";case "redPad":return "Impulso rojo (9,5)";case "gravityPad":return "Impulso gravedad";case "orb":return "Orbe amarillo";case "pinkOrb":return "Orbe rosa (12,5)";case "redOrb":return "Orbe rojo (salto original GD)";case "blueOrb":return "Orbe celeste (gravedad)";case "greenOrb":return "Orbe verde (gravedad + 13,5)";case "gravityUp":return "Gravedad invertida";case "gravityDown":return "Gravedad normal";case "coin":return "Moneda secreta";case "backgroundColor":return "Color fondo";case "groundColor":return "Color suelo";default:return kind;}
+            switch(kind){case "solid":return "Bloque / plataforma";case "hazard":return "Pincho / peligro";case "decoration":return "Decoración";case "cubePortal":return "Portal Cube";case "ballPortal":return "Portal Ball";case "spiderPortal":return "Portal Spider";case "miniPortal":return "Portal mini (rosa)";case "normalSizePortal":return "Portal tamaño normal (verde)";case "pad":return "Impulso amarillo";case "pinkPad":return "Impulso rosa";case "violetPad":return "Impulso violeta (13,5)";case "redPad":return "Impulso rojo (9,5)";case "gravityPad":return "Impulso gravedad";case "orb":return "Orbe amarillo";case "pinkOrb":return "Orbe rosa (12,5)";case "redOrb":return "Orbe rojo (salto original GD)";case "blueOrb":return "Orbe celeste (gravedad)";case "greenOrb":return "Orbe verde (gravedad + 13,5)";case "gravityUp":return "Gravedad invertida";case "gravityDown":return "Gravedad normal";case "coin":return "Moneda secreta";case "backgroundColor":return "Color fondo";case "groundColor":return "Color suelo";default:return kind;}
         }
         // Categories are presentation only: never change the kind, collider or sprite.
         static int CatalogCategory(Item o)
@@ -498,7 +498,7 @@ namespace Biofit.LevelEditing
                         || frame.StartsWith("gd_plank",StringComparison.OrdinalIgnoreCase)?2:1;
                 case "hazard":return 3;
                 case "cubePortal":case "ballPortal":case "spiderPortal":case "miniPortal":case "normalSizePortal":case "gravityUp":case "gravityDown":return 5;
-                case "pad":case "pinkPad":case "redPad":case "gravityPad":case "orb":case "pinkOrb":case "redOrb":case "blueOrb":case "greenOrb":return 6;
+                case "pad":case "pinkPad":case "redPad":case "violetPad":case "gravityPad":case "orb":case "pinkOrb":case "redOrb":case "blueOrb":case "greenOrb":return 6;
                 case "coin":return 7;
                 case "backgroundColor":case "groundColor":case "enterEffect":return 8;
                 default:return 4;
@@ -630,7 +630,7 @@ namespace Biofit.LevelEditing
         }
         static bool IsTrajectoryObject(Item o)
         {
-            return o.kind=="pad"||o.kind=="pinkPad"||o.kind=="redPad"||o.kind=="gravityPad"
+            return o.kind=="pad"||o.kind=="pinkPad"||o.kind=="redPad"||o.kind=="violetPad"||o.kind=="gravityPad"
                 ||Biofit.GeomeTryOriginal.BiofitV5Interaction.IsOrbKind(o.kind);
         }
         static bool TrajectoryFlips(string kind)=>kind=="gravityPad"||kind=="blueOrb"||kind=="greenOrb";
@@ -640,6 +640,7 @@ namespace Biofit.LevelEditing
             {
                 case "pinkPad":case "pinkOrb":return Biofit.GeomeTryOriginal.BiofitV5Interaction.PinkOrbImpulse;
                 case "redPad":return 9.5f;
+                case "violetPad":return Biofit.GeomeTryOriginal.BiofitV5Interaction.VioletPadImpulse;
                 case "redOrb":return Biofit.GeomeTryOriginal.BiofitV5Interaction.RedOrbImpulse;
                 case "gravityPad":case "blueOrb":return 0f;
                 case "greenOrb":return Biofit.GeomeTryOriginal.BiofitV5Interaction.GreenOrbImpulse;

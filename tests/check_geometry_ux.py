@@ -282,6 +282,14 @@ maps = {m["slot"]: (m["active_sha256_compact"], m["active"]) for m in manifest["
 assert set(maps) == set(range(1, 6))
 seen = set()
 known_bases = {slot: {digest: count} for slot, (digest, count) in maps.items()}
+# V6.7.2 replaced slot 5. Register the independently verified immutable
+# distribution base, not arbitrary hashes from newly published deltas.
+bab = json.loads((root / "tools/campaign_v672/BASE_AFTER_BASE_MANIFEST.json").read_text(encoding="utf-8"))
+assert bab["slot"] == 5 and bab["active"] == 2146
+assert bab["sourceSha256"] == "a4d6c6faf925054ad3466805293efa369b1072df26b50417af6338fc09ea2e64"
+assert bab["activeSha256"] == "2e794a73cf914de83fdccc9ef8c4ce24c8474343798526207ff0d43b017a98d5"
+known_bases[5][bab["activeSha256"]] = bab["active"]
+maps[5] = (bab["activeSha256"], bab["active"])
 for file in sorted((root / "tools/level_editor/changes").glob("BIOFIT_level_*.json")):
     d = json.loads(file.read_text())
     slot = d["slot"]
@@ -403,7 +411,7 @@ assert "BIOFIT_EDITOR_TEST_PATH" in session and "SessionState" in session
 assert "BiofitV65EditorSession.Tick" in runtime and "BiofitV65EditorSession.TryTakeLaunch" in ui
 assert "Vista real" in editor and "Jugar desde aquí" in editor
 assert "TextAnchor.MiddleLeft" in editor and "Catalog.json" in editor
-assert 'kind=="redPad"?9.5f:kind=="pinkPad"?12.5f:20f' in interaction
+assert 'kind=="redPad"?9.5f:kind=="pinkPad"?12.5f:kind=="violetPad"?VioletPadImpulse:20f' in interaction
 assert 'MiniScale=.60f, MiniSpeed=7.8f, MiniJump=10.5f' in motor
 assert 'OriginalSpeed = 6.5f' in motor and 'BallSpiderGravity = 4f' in motor
 assert 'if(IsMini||wasMini)' in motor and "MiniSupport()" in motor
@@ -436,7 +444,7 @@ assert 'public static class BiofitRedPadArt' in runtime
 assert 'if(o.kind=="redPad") sr.sprite=RedPadSprite' in runtime
 assert 'new Color32(255,255,255,p.a)' in runtime
 assert editor.count('BiofitRedPadArt.Texture(t)')==2
-assert 'kind=="redPad"?9.5f:kind=="pinkPad"?12.5f:20f' in interaction
+assert 'kind=="redPad"?9.5f:kind=="pinkPad"?12.5f:kind=="violetPad"?VioletPadImpulse:20f' in interaction
 print("PASS: clipboard placement and visual-only Red Pad contract")
 
 # V6.5 compact test controls and existing bodily orb input route.
@@ -492,7 +500,7 @@ print("PASS: V6.5 optional colored orbs, gravity direction, activation and art c
 # V6.5: Ball/Spider use the same optional pad/orb effect and one accepted
 # action. The orb takes priority before checking support; the automatic
 # pad path never consumes a BLE pulse. Size portals and Ship stay excluded.
-assert 'private bool IsPad => kind=="pad" || kind=="pinkPad" || kind=="redPad" || kind=="gravityPad"' in interaction
+assert 'private bool IsPad => kind=="pad" || kind=="pinkPad" || kind=="redPad" || kind=="violetPad" || kind=="gravityPad"' in interaction
 assert 'public bool IsBallSpiderMode => Mode==BiofitMode.Ball || Mode==BiofitMode.Spider' in motor
 assert 'if(!motor.IsCubeMode && !(motor.IsBallSpiderMode && (IsPad||IsOrb))) return;' in interaction
 assert 'if(!IsOrb) Activate(other)' in interaction
@@ -624,3 +632,23 @@ assert 'ImageButton("NIVEL "+(j+1)' in selector
 assert 'if(index==4)' not in selector and 'MapTitles[' not in selector and 'Nombre nivel 5' not in ui
 assert '"BASE AFTER BASE"' in ui and 'MapTitles[index]' in ui
 print("PASS V6.7.3: unique functional portal keys, complete texture fallback, uniform numbered selector")
+
+# V6.7.4 optional violet pad: single impulse source and same automatic
+# contact/vehicle support as the existing pink pad; all previous kinds unchanged.
+assert 'public const float VioletPadImpulse=13.5f;' in interaction
+assert 'kind=="violetPad"?VioletPadImpulse:20f' in interaction
+assert 'o.kind=="violetPad"||o.kind=="gravityPad"||BiofitV5Interaction.IsOrbKind(o.kind)' in runtime
+assert 'Template(900006,"violetPad",25,5,new[]{"bump_03"},3,12);' in editor
+assert 'case "violetPad":return "Impulso violeta (13,5)";' in editor
+assert 'case "violetPad":return Biofit.GeomeTryOriginal.BiofitV5Interaction.VioletPadImpulse;' in editor
+assert 'case "redPad":case "violetPad":case "gravityPad":' in editor
+assert 'i.kind=="violetPad"||i.kind=="gravityPad"' in editor
+assert 'return o.kind=="pad"||o.kind=="pinkPad"||o.kind=="redPad"||o.kind=="violetPad"' in editor
+assert 'case "violetPad":return new Color32(150,52,210,255);' in runtime
+assert 'kind=="greenOrb"||kind=="violetPad";' in runtime
+# This recolour path is shared by game, catalog, canvas and FLM export.
+assert 'else if(BiofitOrbArt.IsVariant(o.kind)) sr.sprite=ColoredOrbSprite' in runtime
+assert editor.count('BiofitOrbArt.Texture(t,o.kind)')==2
+assert 'BiofitOrbArt.IsVariant(o.kind)' in flm and 'BiofitOrbArt.Texture(t,o.kind)' in flm
+assert math.isclose(13.5/12.5,1.08) and math.isclose((13.5/12.5)**2,1.1664)
+print("PASS V6.7.4: violet pad 13.5, independent art and trajectory, published BAB base recognized")

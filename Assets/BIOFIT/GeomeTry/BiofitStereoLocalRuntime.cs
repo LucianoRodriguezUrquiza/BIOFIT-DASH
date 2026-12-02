@@ -412,7 +412,7 @@ namespace Biofit.GeomeTryOriginal
                         root.AddComponent<BiofitV5Interaction>().kind=o.kind;
                     else root.AddComponent<BiofitModePortal>().Target=o.kind=="ballPortal"?BiofitMode.Ball:o.kind=="spiderPortal"?BiofitMode.Spider:BiofitMode.Cube;
                 }
-                else if(o.kind=="pad"||o.kind=="pinkPad"||o.kind=="redPad"||o.kind=="gravityPad"||BiofitV5Interaction.IsOrbKind(o.kind))
+                else if(o.kind=="pad"||o.kind=="pinkPad"||o.kind=="redPad"||o.kind=="violetPad"||o.kind=="gravityPad"||BiofitV5Interaction.IsOrbKind(o.kind))
                 {
                     var hit=root.AddComponent<BoxCollider2D>();hit.isTrigger=true;
                     hit.size=BiofitV5Interaction.IsOrbKind(o.kind)?new Vector2(1.05f,1.05f):new Vector2(size.x,.30f);
@@ -660,17 +660,18 @@ namespace Biofit.GeomeTryOriginal
         }
     }
 
-    // Local recolour of the existing yellow orb. Preserve alpha, white highlights
+    // Shared local recolour of existing orb art and the violet pad. Preserve alpha, white highlights
     // and neutral dark details; no new external art or collider dimensions.
     public static class BiofitOrbArt
     {
         static readonly Dictionary<(Texture2D,string),Texture2D> cache=new Dictionary<(Texture2D,string),Texture2D>();
-        public static bool IsVariant(string kind)=>kind=="pinkOrb"||kind=="redOrb"||kind=="blueOrb"||kind=="greenOrb";
+        public static bool IsVariant(string kind)=>kind=="pinkOrb"||kind=="redOrb"||kind=="blueOrb"||kind=="greenOrb"||kind=="violetPad";
         static Color32 Hue(string kind)
         {
             switch(kind)
             {
                 case "pinkOrb":return new Color32(255,70,218,255);
+                case "violetPad":return new Color32(150,52,210,255);
                 case "redOrb":return new Color32(255,50,58,255);
                 case "blueOrb":return new Color32(45,225,255,255);
                 default:return new Color32(82,255,40,255);

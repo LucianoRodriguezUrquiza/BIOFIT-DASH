@@ -113,7 +113,7 @@ assert 'RedOrbImpulse=13.5f' in interaction
 assert 'return RedOrbImpulse*.7f;' in interaction
 assert 'return BiofitModeMotor.MiniJump;' in interaction
 assert 'kind=="pinkOrb"?PinkOrbImpulse:RedOrbImpulseFor(motor.Mode)' in interaction
-assert 'kind=="redPad"?9.5f:kind=="pinkPad"?12.5f:20f' in interaction
+assert 'kind=="redPad"?9.5f:kind=="pinkPad"?12.5f:kind=="violetPad"?VioletPadImpulse:20f' in interaction
 assert 'case "redPad":return 9.5f;' in editor
 assert 'case "redOrb":return Biofit.GeomeTryOriginal.BiofitV5Interaction.RedOrbImpulse;' in editor
 assert 'OrbPhysics.RedOrbImpulseFor(BiofitMode.MiniCube)' in editor

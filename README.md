@@ -1,3 +1,11 @@
+# BIOFIT DASH V6.7.4 — Pad violeta (02/12/2026)
+
+Nuevo pad opcional ID local 900006, función violetPad, impulso vertical inicial 13,5 unidades/s de simulación (rosa permanece 12,5; rojo 9,5; amarillo 20). Misma forma, tamaño y contacto automático del rosa, respeta gravedad normal/invertida y los modos Cube/Mini/Ball/Spider existentes. Color violeta RGB de referencia 150/52/210 por recolor local, preservando alpha y contorno neutro; mismo aspecto en runtime, catálogo, canvas y FLM. Level Editor → Impulsos / orbes → Impulso violeta (13,5); guía de trayectoria usa la constante del runtime. No se añade a ningún mapa automáticamente. Sin cambios al firmware ni a la física global.
+
+El delta del usuario publicado en 8be3efd (nivel 5, 147 ediciones, 210 altas, 108 bajas, 2248 registros objetivo) se conserva sin modificaciones. CI anterior V6.7.3 aprobada 5/5; la publicación 8be3efd falló en el contrato de base histórica, no en Git. Se registra la base de Base After Base verificada por SHA-256 directamente contra Active.json del ZIP V6.7.2 (2146 registros), conservando bases históricas. La validación de metadatos no certifica jugabilidad ni el hash reconstruido sin los recursos privados. Actualizar main con Unity cerrado; sin ZIP adicional. Ver [PAD_VIOLETA_V674.md](docs/PAD_VIOLETA_V674.md).
+
+---
+
 # BIOFIT DASH V6.7.3 — Limpieza del catálogo y selector (02/12/2026)
 
 Se corrigen dos detalles de V6.7.2 por solicitud del usuario: catálogo del Level Editor con una entrada por función de portal (Cube, Ball, Spider, mini, tamaño normal, gravedad normal e invertida), priorizando las plantillas estándar y usando un par de texturas completo de mapas si falta la plantilla. No se ofrecen partes de portales como decoración suelta. Los demás objetos conservan variantes por ID, función y texturas. En el selector gráfico, las cinco tarjetas muestran únicamente NIVEL 1–5; se retira la etiqueta pequeña Base After Base agregada en V6.7.2. Se conserva el nombre en el modal de velocidad y Level Editor. Sin cambios de mapas, texturas, firmware, física ni registro. Actualizar con Unity cerrado mediante git pull --ff-only en main; no requiere otro ZIP. Validación host de contratos y revisión visual Unity separadas.

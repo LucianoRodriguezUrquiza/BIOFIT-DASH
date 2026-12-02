@@ -8,7 +8,8 @@ namespace Biofit.GeomeTryOriginal
         private Cube used;
         public static bool IsOrbKind(string value) => value=="orb" || value=="pinkOrb" || value=="redOrb" || value=="blueOrb" || value=="greenOrb";
         private bool IsOrb => IsOrbKind(kind);
-        private bool IsPad => kind=="pad" || kind=="pinkPad" || kind=="redPad" || kind=="gravityPad";
+        private bool IsPad => kind=="pad" || kind=="pinkPad" || kind=="redPad" || kind=="violetPad" || kind=="gravityPad";
+        public const float VioletPadImpulse=13.5f;
         public const float PinkOrbImpulse=12.5f, RedOrbImpulse=13.5f, GreenOrbImpulse=13.5f;
         // BIOFIT red represents the reference GD yellow orb, not GD red.
         // GD yellow matches the Cube jump; Ball/Spider use 70% of that value.
@@ -67,7 +68,7 @@ namespace Biofit.GeomeTryOriginal
                 return;
             }
             // GeomeTry yellow pad/orb 20; pink pad 12.5. Opposite of current gravity.
-            rb.linearVelocity=new Vector2(rb.linearVelocity.x,(motor.StereoInverted?-1f:1f)*(kind=="redPad"?9.5f:kind=="pinkPad"?12.5f:20f));
+            rb.linearVelocity=new Vector2(rb.linearVelocity.x,(motor.StereoInverted?-1f:1f)*(kind=="redPad"?9.5f:kind=="pinkPad"?12.5f:kind=="violetPad"?VioletPadImpulse:20f));
         }
         // Ball/Spider require actual contact with the orb trigger; no extra
         // activation radius, queued input or automatic gravity action.
