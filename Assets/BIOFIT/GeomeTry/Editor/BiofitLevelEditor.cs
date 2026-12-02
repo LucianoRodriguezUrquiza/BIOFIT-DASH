@@ -195,10 +195,10 @@ namespace Biofit.LevelEditing
                 var t=Tex(name);if(t==null)continue;
                 catalog.Add(new Item{id=0,kind="decoration",frames=new[]{name},widthGD=t.width*.5f,heightGD=t.height*.5f,layer=3,order=0});
             }
-            string index=Path.Combine(ArtDir,"Catalog.json");
-            if(File.Exists(index))
+            string artCatalogPath=Path.Combine(ArtDir,"Catalog.json");
+            if(File.Exists(artCatalogPath))
             {
-                var source=JsonUtility.FromJson<ArtIndex>(File.ReadAllText(index));
+                var source=JsonUtility.FromJson<ArtIndex>(File.ReadAllText(artCatalogPath));
                 if(source!=null&&source.items!=null)foreach(var e in source.items)
                 {
                     if(e==null||string.IsNullOrEmpty(e.name)||!e.name.StartsWith("gd_")||e.widthGD<=0||e.heightGD<=0||portalFrames.Contains(e.name)||PortalAtlasFrame(e.name)||catalog.Any(x=>x.frames!=null&&x.frames.Contains(e.name)))continue;
