@@ -46,4 +46,16 @@ with tempfile.TemporaryDirectory() as tmp:
         assert ("push","origin","HEAD:refs/heads/feat/bmd-v231") in calls
         assert ("add","--","tools/level_editor/changes/"+delta.name,"tools/level_editor/changes/INDEX.md") in calls
         assert active.read_text(encoding="utf-8")==base
-print("PASS delta publication BMD allowlist, unauthorized guard and map preservation")
+# Removed campaign slots are rejected before touching maps, Git or the index.
+with tempfile.TemporaryDirectory() as tmp:
+    root=pathlib.Path(tmp)
+    for source_slot in (2,4):
+        retired=m.map_path(root,source_slot);retired.parent.mkdir(parents=True)
+        retired.write_text("retained historical map",encoding="utf-8")
+        file=root/f"retired_{source_slot}.json";file.write_text(json.dumps({"slot":source_slot}),encoding="utf-8")
+        with patch.object(sys,"argv",["level_delta.py","--proyecto",str(root),"--delta",str(file),"--publicar"]),patch.object(m,"git",side_effect=AssertionError("retired slot reached Git")):
+            try:m.main()
+            except ValueError as e:assert "Ranura retirada" in str(e)
+            else:raise AssertionError("retired source slot accepted")
+        assert retired.read_text(encoding="utf-8")=="retained historical map"
+print("PASS delta publication allowlist, retired-slot guard and map preservation")

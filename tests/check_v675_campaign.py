@@ -48,6 +48,8 @@ assert 'Configure(CurrentSourceSlot,Draft,' in ed
 assert 'SetInt("BIOFIT_EDITOR_TEST_SLOT",CurrentSourceSlot)' in ed
 assert '{"slot",CurrentSourceSlot.ToString()}' in ed
 assert '"BIOFIT_level_"+CurrentSourceSlot+"_"' in ed
+assert 'slot=n;requestedSlot=n;lastDelta="";' in ed
+assert 'sourceSlot!=CurrentSourceSlot' in ed
 assert 'slot+1' not in ed and 'n+1' not in ed
 assert 'IsCampaignSlot(slot)' in session
 assert 'ValidateInstalled(BiofitStereoLocalRuntime.SourceSlotAt(index)-1)' in build

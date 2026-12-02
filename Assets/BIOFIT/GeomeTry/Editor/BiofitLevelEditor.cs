@@ -103,7 +103,7 @@ namespace Biofit.LevelEditing
                 string btext=File.ReadAllText(candidateBase),dtext=File.ReadAllText(candidateDraft);Parse(btext);Parse(dtext);
                 string h=Hash(candidate);if(Hash(btext)!=h&&Hash(dtext)!=h&&(!File.Exists(candidateKnown)||File.ReadAllText(candidateKnown).Trim()!=h))throw new Exception("El mapa activo cambió; el borrador se conserva sin abrir.");
             }
-            slot=n;requestedSlot=n;
+            slot=n;requestedSlot=n;lastDelta="";
             Directory.CreateDirectory(Work);
             string active=File.ReadAllText(Active);
             activeHash=Hash(active);
@@ -1096,7 +1096,10 @@ namespace Biofit.LevelEditing
             if(EditorApplication.isPlayingOrWillChangePlaymode)throw new Exception("Detené Play Mode.");
             string dir=Path.Combine(Root,"tools","level_editor","changes");Directory.CreateDirectory(dir);
             string f=File.Exists(lastDelta)?lastDelta:EditorUtility.OpenFilePanel("Elegir delta exportado",dir,"json");if(string.IsNullOrEmpty(f))return;
-            if(!EditorUtility.DisplayDialog("Publicar delta en la rama actual","Se verificará el delta y se publicará únicamente su JSON e índice documental en la rama autorizada actual (incluida feat/bmd-v231; debe existir y estar sincronizada con origin). Los recursos originales no se publican. ¿Continuar?","Publicar","Cancelar"))return;
+            var deltaFields=RawJson.Fields(File.ReadAllText(f));
+            if(!deltaFields.TryGetValue("slot",out string deltaSlot)||!int.TryParse(deltaSlot,out int sourceSlot)||sourceSlot!=CurrentSourceSlot)
+                throw new Exception("El delta elegido no corresponde al nivel abierto. Cargá el nivel correcto o exportá de nuevo.");
+            if(!EditorUtility.DisplayDialog("Publicar delta en la rama actual","Se verificará el delta y se publicará únicamente su JSON e índice documental en la rama autorizada actual (debe existir y estar sincronizada con origin). Los recursos originales no se publican. ¿Continuar?","Publicar","Cancelar"))return;
             string Quote(string v)=>"\x27"+v.Replace("\x27","\x27\x27")+"\x27";
             string cmd="& py -3 "+Quote(Path.Combine(Root,"tools","level_editor","level_delta.py"))+" --proyecto "+Quote(Root)+" --delta "+Quote(f)+" --publicar";
             var start=new System.Diagnostics.ProcessStartInfo("powershell.exe","-NoExit -Command \""+cmd.Replace("\"","\\\"")+"\""){UseShellExecute=true};

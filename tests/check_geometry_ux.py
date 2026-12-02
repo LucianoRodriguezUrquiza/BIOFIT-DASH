@@ -321,8 +321,10 @@ delta = {"schema": 1, "slot": 1, "editorRevision": 1, "endGD": 300,
          "baseSha256": digest(base), "targetSha256": digest(target),
          "removed": [2], "added": [{"index": 100001, "kind": "solid", "xGD": 75}],
          "edits": [{"index": 1, "fields": {"xGD": 30}}], "order": [1, 100001]}
-for branch in ("main", "niveles-mejorados", "v6.5-desarrollo"):
+for branch, source_slot in (("main", 1), ("niveles-mejorados", 1), ("v6.5-desarrollo", 1),
+                            ("feat/v675-three-level-campaign", 3), ("feat/v675-three-level-campaign", 5)):
     with tempfile.TemporaryDirectory() as temp:
+        fixture_delta = dict(delta, slot=source_slot)
         tmp = Path(temp)
         remote = tmp / "lucianorodriguezurquiza/biofit-dash"
         remote.parent.mkdir()
@@ -342,11 +344,12 @@ for branch in ("main", "niveles-mejorados", "v6.5-desarrollo"):
         # canonical separator as the publisher's origin authorization check.
         run("git", "remote", "add", "origin", remote.as_posix(), cwd=repo)
         run("git", "push", "-u", "origin", branch, cwd=repo)
-        active = repo / "Assets/BIOFIT/Resources/BiofitStereoLocal/CampaignV5/1/Active.json"
+        source_folder = "CampaignV672" if source_slot == 5 else "CampaignV5"
+        active = repo / "Assets/BIOFIT/Resources/BiofitStereoLocal" / source_folder / str(source_slot) / "Active.json"
         active.parent.mkdir(parents=True)
         active.write_text(base)
-        file = folder / "BIOFIT_level_1_20261126_120000.json"
-        file.write_text(json.dumps(delta, separators=(",", ":")))
+        file = folder / f"BIOFIT_level_{source_slot}_20261126_120000.json"
+        file.write_text(json.dumps(fixture_delta, separators=(",", ":")))
         cmd = [sys.executable, "-X", "utf8", str(publisher), "--proyecto", str(repo), "--delta", str(file)]
         assert digest(target) in run(*cmd)
         assert "OK DELTA PUBLICADO" in run(*cmd, "--publicar")
@@ -356,7 +359,7 @@ for branch in ("main", "niveles-mejorados", "v6.5-desarrollo"):
             file.relative_to(repo).as_posix(), "tools/level_editor/changes/INDEX.md"}
         if branch != "main":
             run("git", "push", "origin", "--delete", branch, cwd=repo)
-            again = folder / "BIOFIT_level_1_20261126_120001.json"
+            again = folder / f"BIOFIT_level_{source_slot}_20261126_120001.json"
             again.write_text(file.read_text())
             denied = subprocess.run([sys.executable, "-X", "utf8", str(publisher), "--proyecto", str(repo),
                                      "--delta", str(again), "--publicar"], text=True, encoding="utf-8", capture_output=True)
@@ -367,7 +370,7 @@ for branch in ("main", "niveles-mejorados", "v6.5-desarrollo"):
         assert active.read_text() == target
         denied = subprocess.run(cmd + ["--aplicar"], text=True, encoding="utf-8", capture_output=True)
         assert denied.returncode != 0 and active.read_text() == target
-print("PASS: local Git publisher main/legacy branch, selective paths, deleted-branch guard and delta reconstruction")
+print("PASS: local Git publisher main/legacy/new branch, source slots 1/3/5, selective paths, deleted-branch guard and delta reconstruction")
 
 # V6.5: only the new editor session has development navigation; normal game remains.
 session = (root / "Assets/BIOFIT/GeomeTry/BiofitV65EditorSession.cs").read_text()
