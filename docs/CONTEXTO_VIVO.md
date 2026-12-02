@@ -1,3 +1,9 @@
+# BIOFIT DASH V6.7.3 — Limpieza del catálogo y selector (02/12/2026)
+
+Se corrigen dos detalles de V6.7.2 por solicitud del usuario: catálogo del Level Editor con una entrada por función de portal (Cube, Ball, Spider, mini, tamaño normal, gravedad normal e invertida), priorizando las plantillas estándar y usando un par de texturas completo de mapas si falta la plantilla. No se ofrecen partes de portales como decoración suelta. Los demás objetos conservan variantes por ID, función y texturas. En el selector gráfico, las cinco tarjetas muestran únicamente NIVEL 1–5; se retira la etiqueta pequeña Base After Base agregada en V6.7.2. Se conserva el nombre en el modal de velocidad y Level Editor. Sin cambios de mapas, texturas, firmware, física ni registro. Actualizar con Unity cerrado mediante git pull --ff-only en main; no requiere otro ZIP. Validación host de contratos y revisión visual Unity separadas.
+
+---
+
 # BIOFIT DASH V6.7.2 — Base After Base (candidato de nivel, 02/12/2026)
 
 El nivel 5 se reemplaza por Base After Base, extraído de la copia del usuario de Geometry Dash 2.207 (Resources/levels/5.txt). Se conservan 2146 registros, raw y geometría fuente; una nave pasa a Spider y siete orbes amarillos a su equivalente rojo BIOFIT. Se mantienen tres monedas, seis pads, cuatro portales de gravedad y 20 triggers de color/efectos. El archivo musical original se instala localmente. Campaña 1–4 y resistencia, perfil 15, cooldown, firmware y menú Unity V6.7.1 intactos. Nuevo slot local CampaignV672/5 y borradores Builds/BiofitLevelEditorBaseAfterBase/5. Instalar únicamente el paquete privado incremental BIOFIT_BaseAfterBase_V672.zip; el instalador archiva Clutterfunk fuera de Assets sin destruir su trabajo. No publicar recursos de terceros. Ver [BASE_AFTER_BASE_V672.md](BASE_AFTER_BASE_V672.md). Fidelidad estructural verificada; no afirmar equivalencia pixel a pixel ni jugabilidad Unity hasta ensayo físico/visual.

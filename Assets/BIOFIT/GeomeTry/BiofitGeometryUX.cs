@@ -996,11 +996,6 @@ namespace Biofit.GeomeTryOriginal
                 var tex=Resources.Load<Texture2D>(root+"level"+(j+1));
                 ImageButton("NIVEL "+(j+1),board,tex,"NIVEL "+(j+1),
                     new Vector2(.147f+j*.179f,.534f),new Vector2(283,260),Vector2.zero,()=>OpenSpeedSelection(index));
-                if(index==4)
-                {
-                    var title=Text("Nombre nivel 5",board,MapTitles[index],new Vector2(.147f+j*.179f,.435f),new Vector2(245,36),Vector2.zero,22,Color.white);
-                    title.raycastTarget=false;
-                }
             }
             ImageButton("MODO RESISTENCIA",board,Resources.Load<Texture2D>(root+"endurance"),"MODO RESISTENCIA",
                 new Vector2(.5f,.275f),new Vector2(700,200),Vector2.zero,()=>OpenSpeedSelection(5));

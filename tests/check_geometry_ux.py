@@ -605,3 +605,22 @@ for write in ("o.frames=newFrames", "o.xGD = 1", "o.yGD=2", "o.xGD += 30",
     assert field_write.search(write), write
 assert not field_write.search(bulk), "Bulk function editing must preserve sprites and positions"
 print("PASS: bulk function editing, mixed selection and atomic undo")
+
+# V6.7.3: only portal kinds are deduplicated; no map data rewritten.
+portal_section=editor[editor.index("static bool CatalogPortal("):editor.index("Texture2D Tex(")]
+for kind in ("cubePortal","ballPortal","spiderPortal","miniPortal","normalSizePortal","gravityUp","gravityDown"):
+    assert 'case "'+kind+'":' in portal_section
+assert 'CatalogPortal(kind)?"portal|"+kind:id+"|"+kind+' in portal_section
+assert 'string key=CatalogKey(id,kind,frames)' in portal_section
+assert 'seen.Add(CatalogKey(o.id,o.kind,frames))' in portal_section
+assert portal_section.index('Template(10,"gravityDown"')<portal_section.index('for(int k=1;k<=5;k++)')
+assert 'frames.Length!=2||!frames.All(f=>Tex(f)!=null)' in portal_section
+assert 'portalFrames.Contains(name)||PortalAtlasFrame(name)' in portal_section
+assert 'portalFrames.Contains(e.name)||PortalAtlasFrame(e.name)' in portal_section
+assert 'if(o.kind=="shipPortal")continue;' in portal_section
+assert 'o.portalMinGD=0;o.portalMaxGD=0;' in editor
+selector=ui[ui.index("private bool BuildV67Selector("):ui.index("private void BuildLevelSelection()")]
+assert 'ImageButton("NIVEL "+(j+1)' in selector
+assert 'if(index==4)' not in selector and 'MapTitles[' not in selector and 'Nombre nivel 5' not in ui
+assert '"BASE AFTER BASE"' in ui and 'MapTitles[index]' in ui
+print("PASS V6.7.3: unique functional portal keys, complete texture fallback, uniform numbered selector")

@@ -124,13 +124,32 @@ namespace Biofit.LevelEditing
             status=Names[slot]+" | "+data.objects.Length+" registros"+(dirty?" | borrador recuperado":"");
         }
         static Data Parse(string s){var d=JsonUtility.FromJson<Data>(s);if(d==null||d.objects==null||d.unitsPerBlock!=30)throw new Exception("JSON de nivel no reconocido.");return d;}
+        // A portal's function is its kind, not its atlas or imported ID.
+        // Other objects retain distinct graphic variants.
+        static bool CatalogPortal(string kind)
+        {
+            switch(kind)
+            {
+                case "cubePortal":case "ballPortal":case "spiderPortal":
+                case "miniPortal":case "normalSizePortal":case "gravityUp":case "gravityDown":return true;
+                default:return false;
+            }
+        }
+        static string CatalogKey(int id,string kind,string[] frames)
+            =>CatalogPortal(kind)?"portal|"+kind:id+"|"+kind+"|"+string.Join(",",frames??Array.Empty<string>());
+        static bool PortalAtlasFrame(string name)
+            =>System.Text.RegularExpressions.Regex.IsMatch(name??"",
+                @"^(?:[a-z0-9]+_)*portal_\d+_(?:back|front)(?:_\d+)?$",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         void BuildCatalog()
         {
             catalog.Clear();catalogPage=0;paletteIndex=-1;placing=false;paletteScroll=Vector2.zero;
             var seen=new HashSet<string>();
+            var portalFrames=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             void Template(int id,string kind,float w,float h,string[] frames,int layer=5,int order=2)
             {
-                string key=id+"|"+kind+"|"+string.Join(",",frames);
+                if(CatalogPortal(kind))foreach(string f in frames)portalFrames.Add(f);
+                string key=CatalogKey(id,kind,frames);
                 if(frames.All(f=>Tex(f)!=null)&&seen.Add(key))catalog.Add(new Item{id=id,kind=kind,widthGD=w,heightGD=h,frames=frames,layer=layer,order=order,xGD=15,yGD=h/2});
             }
             // Standard functional objects stay in the palette even when all copies are removed from the campaign.
@@ -152,8 +171,14 @@ namespace Biofit.LevelEditing
                 if(!File.Exists(f))continue;
                 foreach(var o in Parse(File.ReadAllText(f)).objects)
                 {
+                    var frames=o.frames??Array.Empty<string>();
+                    if(CatalogPortal(o.kind)||o.kind=="shipPortal")
+                        foreach(string frame in frames)portalFrames.Add(frame);
                     if(o.kind=="shipPortal")continue;
-                    if(seen.Add(o.id+"|"+o.kind+"|"+string.Join(",",o.frames??Array.Empty<string>())))catalog.Add(Clone(o));
+                    // Standard templates win. A missing standard texture pair may
+                    // fall back to the first complete imported portal, never an incomplete one.
+                    if(CatalogPortal(o.kind)&&(frames.Length!=2||!frames.All(f=>Tex(f)!=null)))continue;
+                    if(seen.Add(CatalogKey(o.id,o.kind,frames)))catalog.Add(Clone(o));
                 }
             }
             // Real local textures only; arbitrary decorative sprites can be selected.
@@ -162,7 +187,7 @@ namespace Biofit.LevelEditing
             foreach(string f in Directory.GetFiles(dir,"*.png"))
             {
                 string name=Path.GetFileNameWithoutExtension(f);
-                if(name=="fondo"||name=="suelo"||catalog.Any(x=>x.frames!=null&&x.frames.Contains(name)))continue;
+                if(name=="fondo"||name=="suelo"||portalFrames.Contains(name)||PortalAtlasFrame(name)||catalog.Any(x=>x.frames!=null&&x.frames.Contains(name)))continue;
                 var t=Tex(name);if(t==null)continue;
                 catalog.Add(new Item{id=0,kind="decoration",frames=new[]{name},widthGD=t.width*.5f,heightGD=t.height*.5f,layer=3,order=0});
             }
@@ -172,7 +197,7 @@ namespace Biofit.LevelEditing
                 var source=JsonUtility.FromJson<ArtIndex>(File.ReadAllText(index));
                 if(source!=null&&source.items!=null)foreach(var e in source.items)
                 {
-                    if(e==null||string.IsNullOrEmpty(e.name)||!e.name.StartsWith("gd_")||e.widthGD<=0||e.heightGD<=0||catalog.Any(x=>x.frames!=null&&x.frames.Contains(e.name)))continue;
+                    if(e==null||string.IsNullOrEmpty(e.name)||!e.name.StartsWith("gd_")||e.widthGD<=0||e.heightGD<=0||portalFrames.Contains(e.name)||PortalAtlasFrame(e.name)||catalog.Any(x=>x.frames!=null&&x.frames.Contains(e.name)))continue;
                     catalog.Add(new Item{id=0,kind=e.kind=="solid"?"solid":"decoration",frames=new[]{e.name},widthGD=e.widthGD,heightGD=e.heightGD,layer=e.kind=="solid"?5:3,order=0,yGD=e.heightGD/2});
                 }
             }

@@ -1,3 +1,5 @@
+> **V6.7.3:** la etiqueta pequeña del nivel 5 se retiró del selector para mantener la misma presentación numerada de los otros cuatro. El mapa y sus recursos no cambian. El catálogo de portales se unifica por función.
+
 # BIOFIT DASH — V6.7.2 / reemplazo de nivel 5, 02/12/2026
 
 Base: V6.7.1 `97f696922a563dc6d3048b1c618f9fa7fffbc8c7`. Usuario pide retirar Clutterfunk y reemplazarlo por Base After Base con fidelidad máxima, sin alterar otros niveles. Se utiliza la fuente local aportada, no una recreación a partir de video ni una descarga de mapa. Candidato de nivel, todavía no validado jugando.
