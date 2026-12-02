@@ -53,7 +53,9 @@ assert '"BASE AFTER BASE"' in ui and '"CLUTTERFUNK"' not in ui
 assert 'portalMinGD!=0 || b.portalMaxGD!=300' in rt
 publisher=(root/'tools/level_editor/level_delta.py').read_text(encoding='utf-8-sig')
 assert 'CampaignV672' in publisher and 'BiofitLevelEditorBaseAfterBase' in publisher
-assert 'BiofitLevelEditorFidelity2' in editor
+# Dry Out's work folder is deliberately no longer an editor dependency.
+assert 'BiofitLevelEditorFidelity2' not in editor
+assert 'BiofitLevelEditorFidelity2' in publisher # historical path stays documented
 assert 'b.id!=900003 || b.kind!="redOrb"' in rt
 # Only playable Fidelity 2 slot; retired Dry Out is not a build dependency.
 for slot, count, ships, red, pads, prefix in ((5,2146,1,7,6,'bab'),):
