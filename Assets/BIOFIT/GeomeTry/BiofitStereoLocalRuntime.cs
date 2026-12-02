@@ -79,15 +79,27 @@ namespace Biofit.GeomeTryOriginal
         private bool ready, oldBackgroundHidden;
         private static float WorldX(float gd) => OriginX + gd / Unit;
         private static Color RGB(int[] v) => new Color32((byte)v[0], (byte)v[1], (byte)v[2], 255);
-        public static bool IsLocal(Level level) => level != null && level.Id >= 1 && level.Id <= 5 && level.Map.Count == 1 && level.Map[0].Type == Marker;
+        // Stable source identities: never rename Level.json, Active.json, drafts
+        // or published delta slots just to change the visible campaign numbering.
+        private static readonly int[] CampaignSlots={1,3,5};
+        public static int CampaignCount=>CampaignSlots.Length;
+        public static int SourceSlotAt(int index)
+        {
+            if(index<0||index>=CampaignCount)throw new ArgumentOutOfRangeException(nameof(index));
+            return CampaignSlots[index];
+        }
+        public static int CampaignIndexOf(int slot)=>Array.IndexOf(CampaignSlots,slot);
+        public static bool IsCampaignSlot(int slot)=>CampaignIndexOf(slot)>=0;
+        public static bool IsLocal(Level level) => level != null && IsCampaignSlot(level.Id) && level.Map.Count == 1 && level.Map[0].Type == Marker;
         public const string BaseAfterBaseSource="a4d6c6faf925054ad3466805293efa369b1072df26b50417af6338fc09ea2e64";
         public static string CampaignFolder(int slot) => slot==5?"CampaignV672":slot==4?"CampaignV67":"CampaignV5";
         private static string Campaign(int slot) => ResourceRoot + CampaignFolder(slot)+"/" + slot + "/";
-        public static TextAsset SelectMap(int index, TextAsset fallback)
+        public static TextAsset SelectMap(int index)
         {
-            if (index < 0 || index >= 5 || !BiofitThreeModesBootstrap.Active) return fallback;
-            ValidateInstalled(index);
-            return Resources.Load<TextAsset>(Campaign(index+1)+"Level");
+            int slot=SourceSlotAt(index);
+            if(!BiofitThreeModesBootstrap.Active)throw new InvalidOperationException("BIOFIT: usar la compilacion BLE LEGACY.");
+            ValidateInstalled(slot-1);
+            return Resources.Load<TextAsset>(Campaign(slot)+"Level");
         }
         private static Data ReadData(int slot, string file)
         {
@@ -116,6 +128,7 @@ namespace Biofit.GeomeTryOriginal
         public static bool ValidateInstalled(int index=0)
         {
             int slot=index+1;
+            if(!IsCampaignSlot(slot))throw new InvalidOperationException("Nivel retirado de esta campana: "+slot);
             var map=Resources.Load<TextAsset>(Campaign(slot)+"Level");
             if(map==null) throw new InvalidOperationException("Falta manifest V5: "+slot);
             Level level=new Level(map); Data original=ReadData(slot,"Original"), active=ReadData(slot,"Active");

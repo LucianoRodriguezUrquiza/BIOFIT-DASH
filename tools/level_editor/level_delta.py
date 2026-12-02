@@ -2,7 +2,8 @@
 """BIOFIT V6.4: delta exacto, local y publicación selectiva. Python 3.9+."""
 import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
-PUBLISH_BRANCHES={'main','niveles-mejorados','v6.5-desarrollo','feat/bmd-v231','feat/v67-campaign-playback-endurance'}
+PUBLISH_BRANCHES={'main','niveles-mejorados','v6.5-desarrollo','feat/bmd-v231','feat/v67-campaign-playback-endurance','feat/v675-three-level-campaign'}
+ACTIVE_CAMPAIGN_SLOTS=(1,3,5)
 REPO='lucianorodriguezurquiza/biofit-dash'
 DEC=json.JSONDecoder()
 FIELDS=set('index id layer order kind xGD yGD rotationGD widthGD heightGD flipX flipY frames r g b duration portalMinGD portalMaxGD collisionMode deathMask editorScaleX editorScaleY'.split())
@@ -59,7 +60,7 @@ def git(root,*args):
 def map_path(root,slot): return root/'Assets/BIOFIT/Resources/BiofitStereoLocal'/('CampaignV672' if slot==5 else 'CampaignV67' if slot==4 else 'CampaignV5')/str(slot)/'Active.json'
 def main():
     p=argparse.ArgumentParser();p.add_argument('--proyecto',required=True,type=Path);p.add_argument('--delta',required=True,type=Path);p.add_argument('--aplicar',action='store_true');p.add_argument('--publicar',action='store_true');p.add_argument('--nota',default='Edición experimental desde BIOFIT Level Editor; validación de jugabilidad pendiente.');a=p.parse_args()
-    require(not(a.aplicar and a.publicar),'Elegí una operación por vez');root=a.proyecto.resolve();delta=a.delta.resolve();text=read(delta);d=json.loads(text);slot=d['slot'];require(slot in range(1,6),'Ranura inválida')
+    require(not(a.aplicar and a.publicar),'Elegí una operación por vez');root=a.proyecto.resolve();delta=a.delta.resolve();text=read(delta);d=json.loads(text);slot=d['slot'];require(slot in ACTIVE_CAMPAIGN_SLOTS,'Ranura retirada o inválida en esta campaña; usar main para mapas históricos')
     active=map_path(root,slot);work=root/'Builds'/('BiofitLevelEditorBaseAfterBase' if slot==5 else 'BiofitLevelEditorFidelity2' if slot==4 else 'BiofitLevelEditor')/str(slot)
     base=read(active)
     if sha(base)!=d['baseSha256'] and a.publicar: base=read(work/'Base.json')

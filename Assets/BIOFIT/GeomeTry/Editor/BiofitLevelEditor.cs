@@ -18,7 +18,7 @@ namespace Biofit.LevelEditing
     // Editor-only IMGUI. No preview objects in scenes, no runtime editor assemblies.
     public sealed class BiofitLevelEditor : EditorWindow
     {
-        static readonly string[] Names={"Stereo Madness","Back on Track","Polargeist","Dry Out","Base After Base"};
+        static readonly string[] Names={"1 · Stereo Madness","2 · Polargeist","3 · Base After Base"};
         static readonly string[] Kinds={"solid","hazard","decoration","cubePortal","ballPortal","spiderPortal","miniPortal","normalSizePortal","gravityUp","gravityDown","pad","pinkPad","redPad","violetPad","gravityPad","orb","pinkOrb","redOrb","blueOrb","greenOrb","coin","backgroundColor","groundColor","enterEffect"};
         static readonly string[] Collisions={"Original (según tipo)","Decoración / sin contacto","Plataforma sin muerte lateral","Letal al tocar (caja)","Plataforma + muerte lateral"};
         static readonly string[] Mask={"Cube / invertido","Ball","Spider","Ship"};
@@ -67,10 +67,12 @@ namespace Biofit.LevelEditing
         Rect canvas, marquee;
         Vector2 lastWorld=new Vector2(300,15);
         string Root=>Path.GetFullPath(Path.Combine(Application.dataPath,".."));
-        string MapDir=>Path.Combine(Application.dataPath,"BIOFIT/Resources/BiofitStereoLocal",BiofitStereoLocalRuntime.CampaignFolder(slot+1),(slot+1).ToString());
+        static int SourceSlot(int index)=>BiofitStereoLocalRuntime.SourceSlotAt(index);
+        int CurrentSourceSlot=>SourceSlot(slot);
+        string MapDir=>Path.Combine(Application.dataPath,"BIOFIT/Resources/BiofitStereoLocal",BiofitStereoLocalRuntime.CampaignFolder(CurrentSourceSlot),CurrentSourceSlot.ToString());
         string Active=>Path.Combine(MapDir,"Active.json");
-        static string WorkFolder(int index)=>index==4?"BiofitLevelEditorBaseAfterBase":index==3?"BiofitLevelEditorFidelity2":"BiofitLevelEditor";
-        string Work=>Path.Combine(Root,"Builds",WorkFolder(slot),(slot+1).ToString());
+        static string WorkFolder(int sourceSlot)=>sourceSlot==5?"BiofitLevelEditorBaseAfterBase":"BiofitLevelEditor";
+        string Work=>Path.Combine(Root,"Builds",WorkFolder(CurrentSourceSlot),CurrentSourceSlot.ToString());
         string Draft=>Path.Combine(Work,"Draft.json");
         string Baseline=>Path.Combine(Work,"Base.json");
         string KnownActive=>Path.Combine(Work,"Active.sha256");
@@ -88,9 +90,10 @@ namespace Biofit.LevelEditing
             if(EditorApplication.isPlayingOrWillChangePlaymode)throw new Exception("Detené Play Mode.");
             CancelFloatingPaste();
             if(data!=null&&dirty)SaveDraft();
-            string nextDir=Path.Combine(Application.dataPath,"BIOFIT/Resources/BiofitStereoLocal",BiofitStereoLocalRuntime.CampaignFolder(n+1),(n+1).ToString());
+            int sourceSlot=SourceSlot(n);
+            string nextDir=Path.Combine(Application.dataPath,"BIOFIT/Resources/BiofitStereoLocal",BiofitStereoLocalRuntime.CampaignFolder(sourceSlot),sourceSlot.ToString());
             string nextActive=Path.Combine(nextDir,"Active.json");
-            string nextWork=Path.Combine(Root,"Builds",WorkFolder(n),(n+1).ToString());
+            string nextWork=Path.Combine(Root,"Builds",WorkFolder(sourceSlot),sourceSlot.ToString());
             if(!File.Exists(nextActive))throw new Exception("Falta "+nextActive);
             // Preflight before switching the current document: a rejected load cannot redirect saves.
             string candidate=File.ReadAllText(nextActive);Parse(candidate);Parse(File.ReadAllText(Path.Combine(nextDir,"Original.json")));
@@ -165,8 +168,9 @@ namespace Biofit.LevelEditing
             Template(10,"gravityDown",34.5f,77,new[]{"portal_01_back","portal_01_front"},5,10);Template(11,"gravityUp",34.5f,77,new[]{"portal_02_back","portal_02_front"},5,10);Template(12,"cubePortal",44.5f,85.5f,new[]{"portal_03_back","portal_03_front"},5,10);Template(47,"ballPortal",44.5f,85.5f,new[]{"portal_07_back","portal_07_front"},5,10);Template(1331,"spiderPortal",44.5f,84.5f,new[]{"portal_17_back","portal_17_front"},5,10);
             Template(99,"miniPortal",44,89.5f,new[]{"gd_portal_09_back","gd_portal_09_front"},5,10);Template(101,"normalSizePortal",44,89.5f,new[]{"gd_portal_08_back","gd_portal_08_front"},5,10);
             Template(29,"backgroundColor",20.5f,28,Array.Empty<string>());Template(30,"groundColor",20.5f,28,Array.Empty<string>());
-            for(int k=1;k<=5;k++)
+            for(int index=0;index<BiofitStereoLocalRuntime.CampaignCount;index++)
             {
+                int k=SourceSlot(index);
                 string f=Path.Combine(Application.dataPath,"BIOFIT/Resources/BiofitStereoLocal",BiofitStereoLocalRuntime.CampaignFolder(k),k.ToString(),"Active.json");
                 if(!File.Exists(f))continue;
                 foreach(var o in Parse(File.ReadAllText(f)).objects)
@@ -423,7 +427,7 @@ namespace Biofit.LevelEditing
             EditorGUILayout.LabelField("BIOFIT LEVEL EDITOR • V6.5 desarrollo",EditorStyles.boldLabel);
             using(new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                requestedSlot=EditorGUILayout.Popup(requestedSlot,Names,GUILayout.Width(155));
+                requestedSlot=EditorGUILayout.Popup(Mathf.Clamp(requestedSlot,0,Names.Length-1),Names,GUILayout.Width(190));
                 if(GUILayout.Button("Cargar / borrador",EditorStyles.toolbarButton))Guard(()=>Load(requestedSlot,true));
                 if(GUILayout.Button("Cargar activo",EditorStyles.toolbarButton))Guard(()=>{if(EditorUtility.DisplayDialog("Cargar activo","Ignorar borrador guardado y trabajar desde el activo?","Sí","Cancelar")){Load(requestedSlot,false);if(File.Exists(Draft))File.Delete(Draft);}});
                 if(data!=null)
@@ -1024,7 +1028,7 @@ namespace Biofit.LevelEditing
             if(float.IsNaN(testX)||float.IsInfinity(testX)||float.IsNaN(testY)||float.IsInfinity(testY))throw new Exception("Coordenadas inválidas.");
             SaveDraft();int mode=testMode;bool invert=testInvert;
             if(mode==3){mode=0;invert=false;foreach(var o in data.objects.Where(o=>o.xGD<=testX).OrderBy(o=>o.xGD)){switch(o.kind){case "cubePortal":mode=0;invert=false;break;case "ballPortal":mode=1;invert=false;break;case "spiderPortal":mode=2;invert=false;break;case "gravityUp":if(mode==0||mode==4)invert=true;break;case "gravityDown":if(mode==0||mode==4)invert=false;break;case "miniPortal":if(mode==0)mode=4;break;case "normalSizePortal":if(mode==4)mode=0;break;}}}
-            Biofit.GeomeTryOriginal.BiofitV65EditorSession.Configure(slot+1,Draft,Mathf.Clamp(testX,0,data.endGD),testY,mode,invert,testRestart,preview);
+            Biofit.GeomeTryOriginal.BiofitV65EditorSession.Configure(CurrentSourceSlot,Draft,Mathf.Clamp(testX,0,data.endGD),testY,mode,invert,testRestart,preview);
             SessionState.SetString("BIOFIT_V65_PREV_START_SCENE",UnityEditor.SceneManagement.EditorSceneManager.playModeStartScene==null?"":AssetDatabase.GetAssetPath(UnityEditor.SceneManagement.EditorSceneManager.playModeStartScene));
             UnityEditor.SceneManagement.EditorSceneManager.playModeStartScene=scene;
             EditorApplication.isPlaying=true;
@@ -1032,7 +1036,7 @@ namespace Biofit.LevelEditing
         void PrepareTest()
         {
             Validate();if(EditorApplication.isPlayingOrWillChangePlaymode)throw new Exception("Detené Play Mode.");
-            SaveDraft();UnityEditor.SessionState.SetString("BIOFIT_EDITOR_TEST_PATH",Draft);UnityEditor.SessionState.SetInt("BIOFIT_EDITOR_TEST_SLOT",slot+1);
+            SaveDraft();UnityEditor.SessionState.SetString("BIOFIT_EDITOR_TEST_PATH",Draft);UnityEditor.SessionState.SetInt("BIOFIT_EDITOR_TEST_SLOT",CurrentSourceSlot);
             status="Prueba preparada: "+Names[slot]+". Abrí Main Menu original, Play y seleccioná ese nivel. Active.json intacto.";
             EditorUtility.DisplayDialog("Prueba de borrador",status,"Entendido");
         }
@@ -1113,9 +1117,9 @@ namespace Biofit.LevelEditing
                 if(changes.Count>0)edits.Add("{\"index\":"+id+",\"fields\":"+RawJson.Join(changes)+"}");
             }
             foreach(int id in baseRaw.Keys)if(!now.Contains(id))removed.Add(id);
-            var header=new Dictionary<string,string>{{"schema","1"},{"slot",(slot+1).ToString()},{"baseSha256","\""+Hash(baseText)+"\""},{"targetSha256","\""+Hash(File.ReadAllText(Draft))+"\""},{"editorRevision","1"},{"endGD",RawJson.Fields(File.ReadAllText(Draft))["endGD"]},{"removed","["+string.Join(",",removed)+"]"},{"added","["+string.Join(",",up)+"]"},{"edits","["+string.Join(",",edits)+"]"},{"order","["+string.Join(",",data.objects.Select(x=>x.index))+"]"}};
+            var header=new Dictionary<string,string>{{"schema","1"},{"slot",CurrentSourceSlot.ToString()},{"baseSha256","\""+Hash(baseText)+"\""},{"targetSha256","\""+Hash(File.ReadAllText(Draft))+"\""},{"editorRevision","1"},{"endGD",RawJson.Fields(File.ReadAllText(Draft))["endGD"]},{"removed","["+string.Join(",",removed)+"]"},{"added","["+string.Join(",",up)+"]"},{"edits","["+string.Join(",",edits)+"]"},{"order","["+string.Join(",",data.objects.Select(x=>x.index))+"]"}};
             string exportDir=Path.Combine(Root,"tools","level_editor","changes");Directory.CreateDirectory(exportDir);
-            string f=EditorUtility.SaveFilePanel("Exportar cambios (solo diferencia)",exportDir,"BIOFIT_level_"+(slot+1)+"_"+DateTime.Now.ToString("yyyyMMdd_HHmmss"),"json");
+            string f=EditorUtility.SaveFilePanel("Exportar cambios (solo diferencia)",exportDir,"BIOFIT_level_"+CurrentSourceSlot+"_"+DateTime.Now.ToString("yyyyMMdd_HHmmss"),"json");
             if(string.IsNullOrEmpty(f))return;
             Atomic(f,RawJson.Join(header));lastDelta=f;status="Cambios exportados: "+f+" | "+(up.Count+edits.Count)+" registros nuevos/editados, "+removed.Count+" eliminados.";
         }

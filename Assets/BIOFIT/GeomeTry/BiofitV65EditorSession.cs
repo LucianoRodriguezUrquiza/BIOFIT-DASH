@@ -21,6 +21,7 @@ namespace Biofit.GeomeTryOriginal
         readonly Dictionary<Canvas,bool> canvases=new Dictionary<Canvas,bool>();
         public static void Configure(int slot,string draft,float x,float y,int mode,bool invert,bool restart,bool preview)
         {
+            if(!BiofitStereoLocalRuntime.IsCampaignSlot(slot))throw new System.ArgumentOutOfRangeException(nameof(slot));
             SessionState.SetString("BIOFIT_EDITOR_TEST_PATH",draft);
             SessionState.SetInt("BIOFIT_EDITOR_TEST_SLOT",slot);
             SessionState.SetBool(Prefix+"ACTIVE",true);
@@ -33,7 +34,8 @@ namespace Biofit.GeomeTryOriginal
         public static bool TryTakeLaunch(out int slot)
         {
             slot=SessionState.GetInt("BIOFIT_EDITOR_TEST_SLOT",0);
-            if(!Active||!SessionState.GetBool(Prefix+"LAUNCH",false)||slot<1||slot>5)return false;
+            if(!Active||!SessionState.GetBool(Prefix+"LAUNCH",false))return false;
+            if(!BiofitStereoLocalRuntime.IsCampaignSlot(slot)){Clear();return false;}
             SessionState.SetBool(Prefix+"LAUNCH",false);return true;
         }
         public static void Clear()

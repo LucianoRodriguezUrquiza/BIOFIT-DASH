@@ -14,50 +14,22 @@ preflight = (root / "Assets/BIOFIT/GeomeTry/Editor/BiofitGeometryUxPreflight.cs"
 ps = (root / "tools/install_geometry_ui_assets.ps1").read_text()
 settings = (root / "ProjectSettings/ProjectSettings.asset").read_text()
 
-# 1. User-visible titles are live Spanish cards, not baked English artwork.
-# The reference is used only for clean background geometry/corners/dots.
+# 1. The three numbered cards use independent art, not baked legacy names.
 assert "internal static readonly int[] CardLeft" in art
 assert "internal static readonly int[] CardWidths" in art
-assert "CardWidths[i]" in ui and "CardWidths[i]" in art
 assert "EraseStrip(clean, pixels, 132, 1543" in art
 assert "RemoveConnectedBlue(data, width, height);" in art
-assert "separateCards[i] = btn.transform as RectTransform;" in ui
-assert "selectorFocusCard = separateCards[focusLevel];" in ui
-assert "selectorFocusCard.localScale = Vector3.one;" not in ui, (
-    "Do not override pointer press animation")
-assert "selectorFocusCard.anchoredPosition" in ui
-assert "1.045f" not in ui, "Do not enlarge focused card over neighbors"
-assert 'Button("BIOFIT " + MapTitles[i], board, ""' in ui
+assert "artwork.cards[i]" not in ui
+assert "artwork != null ? artwork.background : null;" in ui
+assert "selectorFocusCard" not in ui and "BuildArcadeDots" not in ui
 def string_array(name):
     match = re.search(r"\b" + name + r"\s*=\s*\{([^}]+)\}", ui)
     assert match, name
     return re.findall(r'"([^"]*)"', match.group(1))
 
-assert string_array("MapTitles") == [
-    "STEREO MADNESS", "BACK ON TRACK", "POLARGEIST", "DRY OUT", "BASE AFTER BASE"]
-assert string_array("MapModes") == [
-    "CUBO / BOLA / SPIDER", "CUBO / BOLA", "CUBO / SPIDER",
-    "CUBO / BOLA", "CUBO / SPIDER"]
-assert 'Text("Nombre " + MapTitles[i], btn.transform, MapTitles[i],' in ui
-assert 'Text("Modo " + MapTitles[i], btn.transform, MapModes[i],' in ui
-assert "BiofitThreeModeArt.Make(mode, false)" in ui
-assert "artwork.cards[i]" not in ui, "Baked legacy names must not show"
-assert "artwork != null ? artwork.background : null;" in ui
-
-# Card positions and original screenshot geometry must be in bounds and do
-# not overlap horizontally even after reconstruction.
-left = [137, 421, 690, 963, 1238]
-widths = [282, 267, 271, 274, 296]
-assert len(left) == len(widths) == 5
-for x, w in zip(left, widths):
-    assert 0 <= x < x+w <= 1672
-assert all(left[i] + widths[i] < left[i+1] for i in range(4))
-
-# 2. The reference's baked dots and label are removed before drawing one set.
+assert string_array("MapTitles") == ["STEREO MADNESS", "POLARGEIST", "BASE AFTER BASE"]
 assert "EraseStrip(clean, pixels, 633, 1039, 772, 866" in art
 assert "EraseStrip(clean, pixels, 424, 1245, 695, 771" in art
-assert "BuildArcadeDots(board);" in ui
-assert 'new Color(1f, .82f, .02f, 1f)' in ui
 
 # 3. One paged selector for all three modes. The exact atlas source cuts
 # remain shared by UI UVs and the gameplay sprite. No lock or economy gate.
@@ -269,7 +241,7 @@ assert "activeInputHandler: 0" in settings
 assert "StandaloneInputModule" in preflight
 assert "PrefabUtility.SaveAsPrefabAsset" in preflight
 
-print("PASS: live classic campaign selector, no duplicated indicators, 70 safe skins, alpha "
+print("PASS: three-level campaign selector, no duplicated indicators, 70 safe skins, alpha "
       "logo/corners, 16:9 safe-area, structured BLE, honest FPS; untouched "
       "source physics/legacy BLE. Editor/Android validation remains necessary.")
 
@@ -621,15 +593,15 @@ for kind in ("cubePortal","ballPortal","spiderPortal","miniPortal","normalSizePo
 assert 'CatalogPortal(kind)?"portal|"+kind:id+"|"+kind+' in portal_section
 assert 'string key=CatalogKey(id,kind,frames)' in portal_section
 assert 'seen.Add(CatalogKey(o.id,o.kind,frames))' in portal_section
-assert portal_section.index('Template(10,"gravityDown"')<portal_section.index('for(int k=1;k<=5;k++)')
+assert portal_section.index('Template(10,"gravityDown"')<portal_section.index('for(int index=0;index<BiofitStereoLocalRuntime.CampaignCount;index++)')
 assert 'frames.Length!=2||!frames.All(f=>Tex(f)!=null)' in portal_section
 assert 'portalFrames.Contains(name)||PortalAtlasFrame(name)' in portal_section
 assert 'portalFrames.Contains(e.name)||PortalAtlasFrame(e.name)' in portal_section
 assert 'if(o.kind=="shipPortal")continue;' in portal_section
 assert 'o.portalMinGD=0;o.portalMaxGD=0;' in editor
-selector=ui[ui.index("private bool BuildV67Selector("):ui.index("private void BuildLevelSelection()")]
+selector=ui[ui.index("private void BuildV67Selector("):ui.index("private void BuildLevelSelection()")]
 assert 'ImageButton("NIVEL "+(j+1)' in selector
-assert 'if(index==4)' not in selector and 'MapTitles[' not in selector and 'Nombre nivel 5' not in ui
+assert 'MapTitles[' not in selector and 'Nombre nivel 5' not in ui
 assert '"BASE AFTER BASE"' in ui and 'MapTitles[index]' in ui
 print("PASS V6.7.3: unique functional portal keys, complete texture fallback, uniform numbered selector")
 

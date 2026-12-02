@@ -55,7 +55,8 @@ publisher=(root/'tools/level_editor/level_delta.py').read_text(encoding='utf-8-s
 assert 'CampaignV672' in publisher and 'BiofitLevelEditorBaseAfterBase' in publisher
 assert 'BiofitLevelEditorFidelity2' in editor
 assert 'b.id!=900003 || b.kind!="redOrb"' in rt
-for slot, count, ships, red, pads, prefix in ((4,1444,1,2,5,'do'),(5,2146,1,7,6,'bab')):
+# Only playable Fidelity 2 slot; retired Dry Out is not a build dependency.
+for slot, count, ships, red, pads, prefix in ((5,2146,1,7,6,'bab'),):
     campaign=root/'Assets/BIOFIT/Resources/BiofitStereoLocal'/('CampaignV672' if slot==5 else 'CampaignV67')/str(slot)
     if slot==5 and not campaign.exists():
         assert not (campaign.parent.parent/'CampaignV67/5').exists(), 'Install Base After Base V6.7.2 resources (old Clutterfunk still present)'

@@ -1,3 +1,9 @@
+# BIOFIT DASH V6.7.5 — Campaña reducida (02/12/2026)
+
+Rama experimental `feat/v675-three-level-campaign`, derivada de main `24d15ddfdba42dd7f349733dcb9a1616e4142447` (incluye las últimas publicaciones de niveles). Solo tres niveles jugables: NIVEL 1 Stereo Madness (ranura fuente 1), NIVEL 2 Polargeist (ranura fuente 3), NIVEL 3 Base After Base (ranura fuente 5), más Modo Resistencia sin cambios. Las tarjetas numeradas crecen de 283×260 a 350×322; se reutiliza el arte numerado 1–3, sin nombre debajo. Resistencia conserva arte, tamaño y posición. Level Editor, vista de prueba, rutas de borradores, validación y publicación alineados con las ranuras fuente; los IDs y JSON no se renumeran. Back on Track y Dry Out dejan de ser seleccionables y verificaciones de campaña, pero sus recursos/historial quedan locales para volver a main sin reinstalar. Unity puede seguir empaquetando recursos históricos de Resources; no se modifica ni elimina ningún archivo privado. Main permanece intacta. No descargar ZIP ni reaplicar deltas. Ver [CAMPANA_V675.md](docs/CAMPANA_V675.md).
+
+---
+
 # BIOFIT DASH V6.7.4 — Pad violeta (02/12/2026)
 
 Nuevo pad opcional ID local 900006, función violetPad, impulso vertical inicial 13,5 unidades/s de simulación (rosa permanece 12,5; rojo 9,5; amarillo 20). Misma forma, tamaño y contacto automático del rosa, respeta gravedad normal/invertida y los modos Cube/Mini/Ball/Spider existentes. Color violeta RGB de referencia 150/52/210 por recolor local, preservando alpha y contorno neutro; mismo aspecto en runtime, catálogo, canvas y FLM. Level Editor → Impulsos / orbes → Impulso violeta (13,5); guía de trayectoria usa la constante del runtime. No se añade a ningún mapa automáticamente. Sin cambios al firmware ni a la física global.

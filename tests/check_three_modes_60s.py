@@ -130,7 +130,7 @@ assert "motor.TryPulse()" in bridge
 assert "body.gravityScale = flipped ? -BallSpiderGravity : BallSpiderGravity;" in motor
 assert "Physics2D.Raycast(" in motor
 assert "body.position = destination;" in motor
-assert "BiofitThreeModes/" in ux
+assert "BiofitStereoLocalRuntime.SelectMap(i)" in ux
 assert "com.biofitgame.threemodeslab" in build and "com.biofitgame.threemodeslab" in motor
 assert "BiofitGeomeTryOriginalBuild.Verify()" in build
 print("PASS: 5 named maps + >=1.5 s nominal spike/action spacing + mode transitions (STATIC ONLY)")

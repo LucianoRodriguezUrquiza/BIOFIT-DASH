@@ -25,16 +25,13 @@ namespace Biofit.GeomeTryOriginal
         private const string Settings = "Settings";
         private static readonly int[] CooldownOptionsMs = { 900, 800, 700, 600, 500, 400 };
         private const string PrefSkin = "BIOFIT_GEOMETRY_SKIN_V1";
-        private static readonly string[] MapKeys = {
-            "BackOnTrack", "JumpyNightmare", "Polargeist",
-            "StereoMadness", "WaveVibe"
-        };
         private static readonly string[] MapTitles = {
-            "STEREO MADNESS", "BACK ON TRACK", "POLARGEIST", "DRY OUT", "BASE AFTER BASE"
+            "STEREO MADNESS", "POLARGEIST", "BASE AFTER BASE"
         };
-        private static readonly string[] MapModes = {
-            "CUBO / BOLA / SPIDER", "CUBO / BOLA", "CUBO / SPIDER", "CUBO / BOLA", "CUBO / SPIDER"
-        };
+        private static int CampaignCount=>BiofitStereoLocalRuntime.CampaignCount;
+        // The existing art uses numbered buttons, not source identities.
+        private const float CampaignCardWidth=350f, CampaignCardHeight=322f, CampaignCardY=.585f;
+        private static float CampaignCardX(int index)=>(index+1f)/(CampaignCount+1f);
         private static BiofitGeometryUX instance;
         private static readonly FieldInfo CharacterSpriteField =
             typeof(Character).GetField("spriteRenderer",
@@ -97,15 +94,6 @@ namespace Biofit.GeomeTryOriginal
         private int fpsSamples;
         private int skinIndex;
         private int skinTab;
-        private int focusLevel;
-        private readonly Button[] selectorHotspots = new Button[5];
-        private RectTransform selectorContentRoot;
-        private RectTransform selectorFocusCard;
-        private RectTransform[] separateCards = new RectTransform[5];
-        private RawImage selectorFocusArt;
-        private TMP_Text focusLabel;
-        private float focusSince;
-        private readonly Image[] selectorDotFills = new Image[5];
         private Sprite dotSprite;
         private Texture2D dotTexture;
         private RectTransform speedDialog;
@@ -189,7 +177,11 @@ namespace Biofit.GeomeTryOriginal
         {
             if (!IsGeomeTryScene(currentScene)) return;
 #if UNITY_EDITOR
-            if(currentScene==Menu && GameManager.Instance!=null && BiofitV65EditorSession.TryTakeLaunch(out int slot)) StartLevel(slot-1);
+            if(currentScene==Menu && GameManager.Instance!=null && BiofitV65EditorSession.TryTakeLaunch(out int slot))
+            {
+                int index=BiofitStereoLocalRuntime.CampaignIndexOf(slot);
+                if(index>=0)StartLevel(index);
+            }
 #endif
             float frameDuration = Time.unscaledDeltaTime;
             if (frameDuration > 0f && frameDuration < 1f)
@@ -207,18 +199,6 @@ namespace Biofit.GeomeTryOriginal
             // Game View, device rotation and Android cutouts can change the
             // available safe area without invoking another sceneLoaded event.
             UpdateViewport();
-
-            if (currentScene == Select && selectorFocusCard != null)
-            {
-                // Tiny idle bounce, no yellow overlay or altered game input.
-                float t = Time.unscaledTime - focusSince;
-                float bounce = Mathf.Sin(t * 5.5f) * 2.5f;
-                // Vertical lift ONLY: there is no scaling across neighboring
-                // original cards, and the old baked card has been removed.
-                selectorFocusCard.anchoredPosition =
-                    new Vector2(0f, 7f + bounce);
-                // Keep the button feedback component in charge of press scaling.
-            }
 
             if (currentScene == Settings && commandFeedbackLabel != null &&
                 commandFeedbackLabel.text.Length > 0 &&
@@ -355,16 +335,6 @@ namespace Biofit.GeomeTryOriginal
             settingsMainButton=settingsSyncButton=settingsReexportButton=settingsSafButton=null;
             captureLabel = null;
             connectTrackersButton = null;
-            selectorContentRoot = null;
-            selectorFocusCard = null;
-            selectorFocusArt = null;
-            focusLabel = null;
-            for (int i = 0; i < selectorHotspots.Length; i++)
-            {
-                selectorHotspots[i] = null;
-                selectorDotFills[i] = null;
-                separateCards[i] = null;
-            }
             activeCube = null;
             cubeRenderer = null;
             cachedSkins.Clear();
@@ -823,17 +793,9 @@ namespace Biofit.GeomeTryOriginal
 
         private void StartLevel(int i)
         {
-            if (launchPending || i < 0 || i > MapKeys.Length || GameManager.Instance==null) return;
- 
-            TextAsset map;
-            if(i==MapKeys.Length) map=BiofitPlayback.EnduranceMap();
-            else
-            {
-            map = BiofitThreeModesBootstrap.Active
-                ? Resources.Load<TextAsset>("BiofitThreeModes/" + MapKeys[i])
-                : Resources.Load<TextAsset>("maps/BASE/" + MapKeys[i]);
-            map = BiofitStereoLocalRuntime.SelectMap(i, map);
-            }
+            if (launchPending || i < 0 || i > CampaignCount || GameManager.Instance==null) return;
+
+            TextAsset map=i==CampaignCount?BiofitPlayback.EnduranceMap():BiofitStereoLocalRuntime.SelectMap(i);
             if (map == null || GameManager.Instance == null)
             {
                 throw new InvalidOperationException("BIOFIT UI: mapa/GameManager faltante: " + i);
@@ -870,31 +832,6 @@ namespace Biofit.GeomeTryOriginal
             dotSprite = Sprite.Create(dotTexture, new Rect(0, 0, 64, 64),
                 new Vector2(.5f, .5f), 64f);
             return dotSprite;
-        }
-
-        private void BuildArcadeDots(Transform board)
-        {
-            Sprite sprite = GetDotSprite();
-            RectTransform dots = Rect("Marcadores interactivos", board,
-                new Vector2(.5f, .143f), new Vector2(425f, 65f), Vector2.zero);
-            for (int i = 0; i < selectorDotFills.Length; i++)
-            {
-                float x = (i - 2) * 75f;
-                RectTransform rim = Rect("Borde punto " + i, dots,
-                    new Vector2(.5f, .5f), new Vector2(57f, 57f),
-                    new Vector2(x, 0f));
-                Image black = rim.gameObject.AddComponent<Image>();
-                black.sprite = sprite;
-                black.color = Color.black;
-                black.raycastTarget = false;
-
-                RectTransform inner = Rect("Punto " + i, rim,
-                    new Vector2(.5f, .5f), new Vector2(47f, 47f), Vector2.zero);
-                Image color = inner.gameObject.AddComponent<Image>();
-                color.sprite = sprite;
-                color.raycastTarget = false;
-                selectorDotFills[i] = color;
-            }
         }
 
         private void ArcadeCorners(Transform parent)
@@ -943,12 +880,12 @@ namespace Biofit.GeomeTryOriginal
 
         private void OpenSpeedSelection(int index)
         {
-            if(speedDialog!=null || launchPending) return;
+            if(speedDialog!=null || launchPending || index<0 || index>CampaignCount) return;
             speedChoice=10;
             speedDialog=Fill("BIOFIT velocidad modal",canvasRoot,new Color(0,0,0,.91f));
             speedDialog.GetComponent<Image>().raycastTarget=true;
             var panel=ArcadePanel("Velocidad",speedDialog,new Vector2(.5f,.5f),new Vector2(1120,590),Vector2.zero);
-            Text("Nivel elegido",panel,index==5?"MODO RESISTENCIA":MapTitles[index],new Vector2(.5f,.85f),new Vector2(1000,72),Vector2.zero,48,Ice);
+            Text("Nivel elegido",panel,index==CampaignCount?"MODO RESISTENCIA":MapTitles[index],new Vector2(.5f,.85f),new Vector2(1000,72),Vector2.zero,48,Ice);
             Text("Pregunta velocidad",panel,"ELEGÍ LA VELOCIDAD DE JUEGO",new Vector2(.5f,.70f),new Vector2(1000,65),Vector2.zero,36,Color.white);
             var label=Text("Factor",panel,"1.0x",new Vector2(.5f,.55f),new Vector2(300,62),Vector2.zero,46,Lime);
             var error=Text("Estado carga",panel,"",new Vector2(.5f,.25f),new Vector2(960,50),Vector2.zero,24,Color.white);
@@ -982,24 +919,38 @@ namespace Biofit.GeomeTryOriginal
             },Lime,32);
         }
 
-        private bool BuildV67Selector(RectTransform board)
+        private void BuildV67Selector(RectTransform board)
         {
             const string root="BiofitUi/LevelSelectV67/";
             var background=Resources.Load<Texture2D>(root+"background");
-            if(background==null)return false;
-            var bg=Rect("Fondo V67",board,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero);
-            bg.anchorMin=Vector2.zero;bg.anchorMax=Vector2.one;bg.offsetMin=bg.offsetMax=Vector2.zero;
-            var raw=bg.gameObject.AddComponent<RawImage>();raw.texture=background;raw.raycastTarget=false;
-            for(int j=0;j<5;j++)
+            if(background==null)
+            {
+                EnsureArtwork();
+                background=artwork != null ? artwork.background : null;
+            }
+            if(background!=null)
+            {
+                var bg=Rect("Fondo selector",board,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero);
+                bg.anchorMin=Vector2.zero;bg.anchorMax=Vector2.one;bg.offsetMin=bg.offsetMax=Vector2.zero;
+                var raw=bg.gameObject.AddComponent<RawImage>();raw.texture=background;raw.raycastTarget=false;
+            }
+            else
+            {
+                Fill("fondo emergencia",board,Navy);
+                Text("titulo",board,"BIOFIT DASH",new Vector2(.5f,.84f),new Vector2(940,85),Vector2.zero,64,Lime);
+            }
+            for(int j=0;j<CampaignCount;j++)
             {
                 int index=j;
+                // Reuse the first three numbered neon cards; the label must
+                // match the visible position, not the stable source slot.
                 var tex=Resources.Load<Texture2D>(root+"level"+(j+1));
                 ImageButton("NIVEL "+(j+1),board,tex,"NIVEL "+(j+1),
-                    new Vector2(.147f+j*.179f,.534f),new Vector2(283,260),Vector2.zero,()=>OpenSpeedSelection(index));
+                    new Vector2(CampaignCardX(j),CampaignCardY),new Vector2(CampaignCardWidth,CampaignCardHeight),Vector2.zero,()=>OpenSpeedSelection(index));
             }
+            // Same artwork, position, size and gameplay as V6.7.4.
             ImageButton("MODO RESISTENCIA",board,Resources.Load<Texture2D>(root+"endurance"),"MODO RESISTENCIA",
-                new Vector2(.5f,.275f),new Vector2(700,200),Vector2.zero,()=>OpenSpeedSelection(5));
-            return true;
+                new Vector2(.5f,.275f),new Vector2(700,200),Vector2.zero,()=>OpenSpeedSelection(CampaignCount));
         }
 
         private void BuildLevelSelection()
@@ -1009,149 +960,7 @@ namespace Biofit.GeomeTryOriginal
             Fill("BIOFIT exterior azul", canvasRoot, Blue);
             RectTransform board = Rect("Selector arte 1672x941", canvasRoot,
                 new Vector2(.5f, .5f), new Vector2(1600f, 900f), Vector2.zero);
-            selectorContentRoot = board;
-            if(BuildV67Selector(board)) return;
-
-            EnsureArtwork();
-
-            // Never show the unprocessed backdrop: it may contain baked old
-            // level names, which would remain visible behind live cards.
-            Texture2D backdrop = artwork != null ? artwork.background : null;
-            if (backdrop != null)
-            {
-                RectTransform bg = Rect("BIOFIT fondo limpio sin duplicados", board,
-                    new Vector2(.5f, .5f), Vector2.zero, Vector2.zero);
-                bg.anchorMin = Vector2.zero;
-                bg.anchorMax = Vector2.one;
-                bg.offsetMin = bg.offsetMax = Vector2.zero;
-                RawImage art = bg.gameObject.AddComponent<RawImage>();
-                art.texture = backdrop;
-                art.raycastTarget = false;
-            }
-            else
-            {
-                Fill("fondo emergencia", board, Navy);
-                Text("titulo", board, "BIOFIT DASH",
-                    new Vector2(.5f, .84f), new Vector2(940, 85),
-                    Vector2.zero, 64, Lime);
-            }
-
-            // Build ALL five cards from live UI objects. The source image may
-            // contain obsolete English names; it is NOT used as the card art.
-            // CardLeft is naturally ordered from left to right (index 0 first).
-            // The visual and clickable surface share the SAME RectTransform,
-            // so press feedback is visible for every card on 16:9 displays.
-            Color[] accents = {
-                new Color(.35f, .95f, .38f), new Color(.25f, .88f, 1f),
-                new Color(.79f, .46f, 1f), new Color(1f, .77f, .26f),
-                new Color(1f, .46f, .55f)
-            };
-            for (int i = 0; i < MapKeys.Length; i++)
-            {
-                int index = i;
-                float cx = (BiofitUiArtwork.CardLeft[i] +
-                    BiofitUiArtwork.CardWidths[i] * .5f) /
-                    BiofitUiArtwork.ReferenceWidth;
-                float cy = 1f - (BiofitUiArtwork.CardTop +
-                    (BiofitUiArtwork.CardBottom - BiofitUiArtwork.CardTop) * .5f) /
-                    BiofitUiArtwork.ReferenceHeight;
-                Vector2 center = new Vector2(cx, cy);
-                float width = BiofitUiArtwork.CardWidths[i] * 1600f /
-                    BiofitUiArtwork.ReferenceWidth;
-                float height = (BiofitUiArtwork.CardBottom - BiofitUiArtwork.CardTop) *
-                    900f / BiofitUiArtwork.ReferenceHeight;
-
-                Button btn = Button("BIOFIT " + MapTitles[i], board, "",
-                    center, new Vector2(width, height), Vector2.zero,
-                    () => OpenSpeedSelection(index), accents[i], 31);
-                selectorHotspots[i] = btn;
-                separateCards[i] = btn.transform as RectTransform;
-
-                BiofitMode mode = BiofitMode.Cube;
-                RectTransform iconBox = Rect("Icono " + MapTitles[i], btn.transform,
-                    new Vector2(.5f, .68f), new Vector2(122f, 122f), Vector2.zero);
-                Image icon = iconBox.gameObject.AddComponent<Image>();
-                icon.sprite = BiofitThreeModeArt.Make(mode, false);
-                icon.preserveAspect = true;
-                icon.raycastTarget = false;
-                if (i >= 0)
-                {
-                    // All five levels begin with Cube and contain one or two other vehicles.
-                    iconBox.sizeDelta = new Vector2(82f, 82f);
-                    iconBox.anchoredPosition += new Vector2(-56f, 0f);
-                    foreach (BiofitMode other in i==0 ? new[] {BiofitMode.Ball,BiofitMode.Spider} : new[] {(i==2||i==4)?BiofitMode.Spider:BiofitMode.Ball})
-                    {
-                        RectTransform second = Rect("Modo mixto " + other,
-                            btn.transform, new Vector2(.5f, .68f),
-                            new Vector2(72f, 72f),
-                            new Vector2(i!=0 ? 48f : other == BiofitMode.Ball ? 20f : 85f, 0f));
-                        Image image = second.gameObject.AddComponent<Image>();
-                        image.sprite = BiofitThreeModeArt.Make(other, false);
-                        image.preserveAspect = true;
-                        image.raycastTarget = false;
-                    }
-                }
-                Text("Nombre " + MapTitles[i], btn.transform, MapTitles[i],
-                    new Vector2(.5f, .31f), new Vector2(width - 12f, 64f),
-                    Vector2.zero, 23, Navy);
-                Text("Modo " + MapTitles[i], btn.transform, MapModes[i],
-                    new Vector2(.5f, .18f), new Vector2(width - 16f, 36f),
-                    Vector2.zero, 19, Navy);
-                Text("Duración " + MapTitles[i], btn.transform, new[]{"~ 91 s","~ 86 s","~ 95 s","~ 85 s","~ 88 s"}[i],
-                    new Vector2(.5f, .07f), new Vector2(width - 20f, 32f),
-                    Vector2.zero, 18, Navy);
-            }
-
-            // These are the ONLY live progress indicators. The old dots were
-            // removed from the clean background, not covered by duplicated dots.
-            if (artwork != null)
-            {
-                focusLabel = Text("NIVEL ACTUAL", board, "",
-                    new Vector2(.5f, .226f), new Vector2(1110, 73),
-                    Vector2.zero, 43, Color.white);
-                BuildArcadeDots(board);
-            }
-            else if (levelBackdrop != null)
-                focusLabel = Text("Nivel activo", board, "",
-                    new Vector2(.5f, .218f), new Vector2(1020, 67),
-                    Vector2.zero, 37, Color.white);
-
-            // Arrow art belongs to the user's original reference screenshot.
-            // Do not paint another arrow or copy of the artwork on top of it.
-            if (artwork != null)
-            {
-                Hotspot("Nivel anterior", board, new Vector2(.041f, .476f),
-                    new Vector2(123f, 200f), () => CycleFocus(-1));
-                Hotspot("Nivel siguiente", board, new Vector2(.959f, .476f),
-                    new Vector2(123f, 200f), () => CycleFocus(1));
-            }
-            UpdateFocus();
-            Button("Modo resistencia sin arte",board,"MODO RESISTENCIA",new Vector2(.5f,.10f),new Vector2(500,76),Vector2.zero,()=>OpenSpeedSelection(5),Ice,30);
-        }
-
-        private void CycleFocus(int offset)
-        {
-            focusLevel = (focusLevel + offset + MapKeys.Length) % MapKeys.Length;
-            UpdateFocus();
-        }
-
-        private void UpdateFocus()
-        {
-            focusSince = Time.unscaledTime;
-            if (focusLabel != null)
-                focusLabel.text = "SELECCIONADO: " + MapTitles[focusLevel];
-            for (int i = 0; i < selectorDotFills.Length; i++)
-            {
-                if (selectorDotFills[i] != null)
-                    selectorDotFills[i].color = i == focusLevel ?
-                        new Color(1f, .82f, .02f, 1f) :
-                        new Color(.16f, .18f, .22f, 1f);
-                if (separateCards[i] != null)
-                    separateCards[i].anchoredPosition = Vector2.zero;
-            }
-            selectorFocusCard = separateCards[focusLevel];
-            selectorFocusArt = selectorFocusCard == null ? null :
-                selectorFocusCard.GetComponent<RawImage>();
+            BuildV67Selector(board);
         }
 
         private void ArcadeLogo(Transform parent)
