@@ -34,10 +34,10 @@ def string_array(name):
     return re.findall(r'"([^"]*)"', match.group(1))
 
 assert string_array("MapTitles") == [
-    "STEREO MADNESS", "BACK ON TRACK", "POLARGEIST", "DRY OUT", "CLUTTERFUNK"]
+    "STEREO MADNESS", "BACK ON TRACK", "POLARGEIST", "DRY OUT", "BASE AFTER BASE"]
 assert string_array("MapModes") == [
     "CUBO / BOLA / SPIDER", "CUBO / BOLA", "CUBO / SPIDER",
-    "CUBO / BOLA", "CUBO / BOLA / SPIDER"]
+    "CUBO / BOLA", "CUBO / SPIDER"]
 assert 'Text("Nombre " + MapTitles[i], btn.transform, MapTitles[i],' in ui
 assert 'Text("Modo " + MapTitles[i], btn.transform, MapModes[i],' in ui
 assert "BiofitThreeModeArt.Make(mode, false)" in ui

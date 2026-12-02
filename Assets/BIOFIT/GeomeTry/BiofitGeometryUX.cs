@@ -30,10 +30,10 @@ namespace Biofit.GeomeTryOriginal
             "StereoMadness", "WaveVibe"
         };
         private static readonly string[] MapTitles = {
-            "STEREO MADNESS", "BACK ON TRACK", "POLARGEIST", "DRY OUT", "CLUTTERFUNK"
+            "STEREO MADNESS", "BACK ON TRACK", "POLARGEIST", "DRY OUT", "BASE AFTER BASE"
         };
         private static readonly string[] MapModes = {
-            "CUBO / BOLA / SPIDER", "CUBO / BOLA", "CUBO / SPIDER", "CUBO / BOLA", "CUBO / BOLA / SPIDER"
+            "CUBO / BOLA / SPIDER", "CUBO / BOLA", "CUBO / SPIDER", "CUBO / BOLA", "CUBO / SPIDER"
         };
         private static BiofitGeometryUX instance;
         private static readonly FieldInfo CharacterSpriteField =
@@ -996,6 +996,11 @@ namespace Biofit.GeomeTryOriginal
                 var tex=Resources.Load<Texture2D>(root+"level"+(j+1));
                 ImageButton("NIVEL "+(j+1),board,tex,"NIVEL "+(j+1),
                     new Vector2(.147f+j*.179f,.534f),new Vector2(283,260),Vector2.zero,()=>OpenSpeedSelection(index));
+                if(index==4)
+                {
+                    var title=Text("Nombre nivel 5",board,MapTitles[index],new Vector2(.147f+j*.179f,.435f),new Vector2(245,36),Vector2.zero,22,Color.white);
+                    title.raycastTarget=false;
+                }
             }
             ImageButton("MODO RESISTENCIA",board,Resources.Load<Texture2D>(root+"endurance"),"MODO RESISTENCIA",
                 new Vector2(.5f,.275f),new Vector2(700,200),Vector2.zero,()=>OpenSpeedSelection(5));
@@ -1079,12 +1084,12 @@ namespace Biofit.GeomeTryOriginal
                     // All five levels begin with Cube and contain one or two other vehicles.
                     iconBox.sizeDelta = new Vector2(82f, 82f);
                     iconBox.anchoredPosition += new Vector2(-56f, 0f);
-                    foreach (BiofitMode other in (i==0 || i==4) ? new[] {BiofitMode.Ball,BiofitMode.Spider} : new[] {i==2?BiofitMode.Spider:BiofitMode.Ball})
+                    foreach (BiofitMode other in i==0 ? new[] {BiofitMode.Ball,BiofitMode.Spider} : new[] {(i==2||i==4)?BiofitMode.Spider:BiofitMode.Ball})
                     {
                         RectTransform second = Rect("Modo mixto " + other,
                             btn.transform, new Vector2(.5f, .68f),
                             new Vector2(72f, 72f),
-                            new Vector2((i!=0 && i!=4) ? 48f : other == BiofitMode.Ball ? 20f : 85f, 0f));
+                            new Vector2(i!=0 ? 48f : other == BiofitMode.Ball ? 20f : 85f, 0f));
                         Image image = second.gameObject.AddComponent<Image>();
                         image.sprite = BiofitThreeModeArt.Make(other, false);
                         image.preserveAspect = true;
@@ -1097,7 +1102,7 @@ namespace Biofit.GeomeTryOriginal
                 Text("Modo " + MapTitles[i], btn.transform, MapModes[i],
                     new Vector2(.5f, .18f), new Vector2(width - 16f, 36f),
                     Vector2.zero, 19, Navy);
-                Text("Duración " + MapTitles[i], btn.transform, new[]{"~ 91 s","~ 86 s","~ 95 s","~ 85 s","~ 92 s"}[i],
+                Text("Duración " + MapTitles[i], btn.transform, new[]{"~ 91 s","~ 86 s","~ 95 s","~ 85 s","~ 88 s"}[i],
                     new Vector2(.5f, .07f), new Vector2(width - 20f, 32f),
                     Vector2.zero, 18, Navy);
             }

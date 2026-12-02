@@ -1,3 +1,9 @@
+# BIOFIT DASH V6.7.2 — Base After Base (candidato de nivel, 02/12/2026)
+
+El nivel 5 se reemplaza por Base After Base, extraído de la copia del usuario de Geometry Dash 2.207 (Resources/levels/5.txt). Se conservan 2146 registros, raw y geometría fuente; una nave pasa a Spider y siete orbes amarillos a su equivalente rojo BIOFIT. Se mantienen tres monedas, seis pads, cuatro portales de gravedad y 20 triggers de color/efectos. El archivo musical original se instala localmente. Campaña 1–4 y resistencia, perfil 15, cooldown, firmware y menú Unity V6.7.1 intactos. Nuevo slot local CampaignV672/5 y borradores Builds/BiofitLevelEditorBaseAfterBase/5. Instalar únicamente el paquete privado incremental BIOFIT_BaseAfterBase_V672.zip; el instalador archiva Clutterfunk fuera de Assets sin destruir su trabajo. No publicar recursos de terceros. Ver [BASE_AFTER_BASE_V672.md](docs/BASE_AFTER_BASE_V672.md). Fidelidad estructural verificada; no afirmar equivalencia pixel a pixel ni jugabilidad Unity hasta ensayo físico/visual.
+
+---
+
 # BIOFIT DASH V6.7.1 — Limpieza de herramientas de desarrollo (01/12/2026)
 
 **Versión vigente de trabajo en `main`, aprobada por el usuario como actualización de mantenimiento.** Se conserva la V6.7 FINAL como base funcional sin cambios de gameplay, firmware, BLE, perfil 15, cooldowns, niveles ni exportación CSV. El menú superior de Unity **BIOFIT** tiene exactamente tres accesos directos:

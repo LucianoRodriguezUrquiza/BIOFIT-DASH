@@ -80,7 +80,8 @@ namespace Biofit.GeomeTryOriginal
         private static float WorldX(float gd) => OriginX + gd / Unit;
         private static Color RGB(int[] v) => new Color32((byte)v[0], (byte)v[1], (byte)v[2], 255);
         public static bool IsLocal(Level level) => level != null && level.Id >= 1 && level.Id <= 5 && level.Map.Count == 1 && level.Map[0].Type == Marker;
-        public static string CampaignFolder(int slot) => slot>=4?"CampaignV67":"CampaignV5";
+        public const string BaseAfterBaseSource="a4d6c6faf925054ad3466805293efa369b1072df26b50417af6338fc09ea2e64";
+        public static string CampaignFolder(int slot) => slot==5?"CampaignV672":slot==4?"CampaignV67":"CampaignV5";
         private static string Campaign(int slot) => ResourceRoot + CampaignFolder(slot)+"/" + slot + "/";
         public static TextAsset SelectMap(int index, TextAsset fallback)
         {
@@ -118,12 +119,15 @@ namespace Biofit.GeomeTryOriginal
             var map=Resources.Load<TextAsset>(Campaign(slot)+"Level");
             if(map==null) throw new InvalidOperationException("Falta manifest V5: "+slot);
             Level level=new Level(map); Data original=ReadData(slot,"Original"), active=ReadData(slot,"Active");
-            int[] counts={2291,1545,1531,1444,4863}; int[] sections={2,1,1,1,3};
+            int[] counts={2291,1545,1531,1444,2146}; int[] sections={2,1,1,1,1};
+            // A stale Clutterfunk installation cannot silently load as slot 5, even for edited maps.
+            if(slot==5 && (level.Name!="Base After Base" || original.sourceSha256!=BaseAfterBaseSource || original.objects.Length!=2146 || original.endGD!=25785f))
+                throw new InvalidOperationException("Nivel 5: instalá el paquete local Base After Base V6.7.2.");
             if(!IsLocal(level) || level.Id!=slot || level.Music==null || original.objects.Length!=counts[index] || original.sourceSha256!=active.sourceSha256 || (active.editorRevision==0 && original.endGD!=active.endGD) || active.endGD>original.endGD) throw new InvalidOperationException("Manifest V5 invalido: "+slot);
             if(slot>=4)
             {
                 if(active.fidelityVersion!=2 || active.initialLine==null || active.initialLine.Length!=3)
-                    throw new InvalidOperationException("Nivel "+slot+": falta instalar el paquete Fidelidad 2.");
+                    throw new InvalidOperationException("Nivel "+slot+": falta instalar "+(slot==5?"Base After Base V6.7.2":"Fidelidad 2")+".");
                 if(active.editorRevision==0) ValidateFidelityStructure(slot,original,active);
             }
             var indexes=new HashSet<int>(); var frames=new HashSet<string>();int coins=0,portals=0;
@@ -137,15 +141,15 @@ namespace Biofit.GeomeTryOriginal
             }
             if(active.editorRevision==0 && (coins!=3 || portals!=sections[index])) throw new InvalidOperationException("Portales o monedas V5 invalidos");
             if(active.editorRevision!=0 && (active.editorRevision!=1 || coins>3)) throw new InvalidOperationException("Mapa editado: revisión desconocida o más de tres monedas.");
-            frames.Add(slot==5?"cf_background":slot==4?"do_background":"fondo");frames.Add(slot==5?"cf_ground":slot==4?"do_ground":"suelo");
+            frames.Add(slot==5?"bab_background":slot==4?"do_background":"fondo");frames.Add(slot==5?"bab_ground":slot==4?"do_ground":"suelo");
             foreach(string f in frames) if(Resources.Load<Texture2D>(ResourceRoot+"Sprites/"+f)==null) throw new InvalidOperationException("Falta textura V5: "+f);
             Debug.Log("BIOFIT V5: "+level.Name+" fuente="+original.objects.Length+" activos="+active.objects.Length+" portales="+portals+"; validacion estructural, no gameplay.");
             return true;
         }
         private static void ValidateFidelityStructure(int slot,Data original,Data active)
         {
-            string expected=slot==4?"e7ac23a306ebf10b7c334988f6b3e14d6ab57312e21339f79c966309e134735a":"9e466faffc11380d236e333ef57ccf66671deccf63a5cbd734f0d9ced45bc327";
-            int count=slot==4?1444:4863;
+            string expected=slot==4?"e7ac23a306ebf10b7c334988f6b3e14d6ab57312e21339f79c966309e134735a":BaseAfterBaseSource;
+            int count=slot==4?1444:2146;
             if(original.sourceSha256!=expected || original.objects.Length!=count || active.objects.Length!=count)
                 throw new InvalidOperationException("Fidelidad 2: longitud o fuente alterada.");
             var byIndex=new Dictionary<int,Item>();
@@ -159,6 +163,8 @@ namespace Biofit.GeomeTryOriginal
                 if(a.kind=="shipPortal")
                 {
                     if(b.kind!="spiderPortal" || b.id!=1331)throw new InvalidOperationException("Portal Ship no adaptado.");
+                    if(slot==5 && (a.index!=1068 || b.portalMinGD!=0 || b.portalMaxGD!=300))
+                        throw new InvalidOperationException("Base After Base: entrada Spider alterada.");
                     replaced++;
                 }
                 else if(a.id==36 && a.kind=="orb")
@@ -167,8 +173,10 @@ namespace Biofit.GeomeTryOriginal
                     red++;
                 }
                 else if(a.id!=b.id || a.kind!=b.kind)throw new InvalidOperationException("Identidad alterada #"+a.index);
+                if(slot==5 && a.id==12 && (a.index!=1679 || b.portalMinGD!=0 || b.portalMaxGD!=300))
+                    throw new InvalidOperationException("Base After Base: salida Cube alterada.");
             }
-            if(replaced!=(slot==4?1:2) || red!=(slot==4?2:35))throw new InvalidOperationException("Fidelidad 2: conversion incompleta.");
+            if(replaced!=1 || red!=(slot==4?2:7))throw new InvalidOperationException("Fidelidad 2: conversion incompleta.");
         }
         private static bool IsPortal(Item o) => o.kind=="cubePortal" || o.kind=="ballPortal" || o.kind=="spiderPortal" || o.kind=="gravityUp" || o.kind=="gravityDown" || o.kind=="miniPortal" || o.kind=="normalSizePortal";
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -259,8 +267,8 @@ namespace Biofit.GeomeTryOriginal
             if(originalRenderer!=null) originalRenderer.enabled=false;
             background=new TintTrack{initial=RGB(d.initialBackground)};
             ground=new TintTrack{initial=RGB(d.initialGround)};
-            string backgroundFrame=clutterFidelity?(slot==4?"do_background":"cf_background"):"fondo";
-            string groundFrame=clutterFidelity?(slot==4?"do_ground":"cf_ground"):"suelo";
+            string backgroundFrame=clutterFidelity?(slot==4?"do_background":"bab_background"):"fondo";
+            string groundFrame=clutterFidelity?(slot==4?"do_ground":"bab_ground"):"suelo";
             backgroundVisual=Visual(transform,backgroundFrame,-1000);
             groundVisual=Visual(transform,groundFrame,-900);
             backgroundVisual.drawMode=clutterFidelity?SpriteDrawMode.Simple:SpriteDrawMode.Tiled;
@@ -482,8 +490,9 @@ namespace Biofit.GeomeTryOriginal
             {
                 var p=portals[i];
                 if(p.kind=="cubePortal")continue;
-                // Restrict virtual ceilings to the three original transition records.
-                if(slot==4 ? p.index!=855 : (p.index!=1597 && p.index!=2040 && p.index!=2889))continue;
+                // Only the original Ship corridors converted to Spider; no source obstacle replaced.
+                // Base After Base has one 300-GD-high corridor (top pit row at Y=297).
+                if(slot==4 ? p.index!=855 : p.index!=1068)continue;
                 float start=WorldX(p.xGD),end=WorldX(portals[i+1].xGD);
                 if(end<=start)continue;
                 float y=floorY+(p.kind=="ballPortal"?240f:300f)/Unit;

@@ -1,3 +1,5 @@
+> **Actualización V6.7.2:** se mantiene la limpieza de herramientas; solo cambia nivel 5. Consultar [BASE_AFTER_BASE_V672.md](BASE_AFTER_BASE_V672.md).
+
 # BIOFIT DASH V6.7.1 — Limpieza de herramientas de desarrollo
 
 Fecha: 01/12/2026. Usuario aprueba implementar directamente en main y consolidar esta actualización de mantenimiento sin esperar una nueva prueba física. Base: V6.7 FINAL `397c1f25f2869759976cbf15b1f3bd435759e49f`, validación automatizada de código funcional 5/5 en [46683927719](https://github.com/LucianoRodriguezUrquiza/BIOFIT-DASH/actions/runs/46683927719).

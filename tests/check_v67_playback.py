@@ -25,7 +25,7 @@ assert 'Time.timeScale=SimulationScale;' in clock
 assert 'Time.fixedDeltaTime=' not in clock
 assert 'music.pitch=Factor' in clock
 assert 'BiofitPlayback.LeaveLevel()' in ui
-assert 'CampaignV67' in rt and '1444,4863' in rt
+assert 'CampaignV67' in rt and 'CampaignV672' in rt and '1444,2146' in rt
 assert 'window-3' in rt and 'number%enduranceGroups.Count' in rt
 assert 'public const float SpikeSpacing=9.75f;' in clock
 assert 'public const float DoubleSpikeOffset=1f;' in clock
@@ -46,17 +46,37 @@ assert 'Time.time-clutterAnimationStart' in rt
 assert 'clutterBackgroundTiles.Add(Visual(transform,backgroundFrame,-1000))' in rt
 assert 'if(clutterFidelity && o.id==104)clutterLine.items.Add(o);' in rt
 assert 'BuildClutterCeilings(d,slot);' in rt
-assert 'p.index!=855' in rt
+assert 'p.index!=855 : p.index!=1068' in rt
+assert 'BaseAfterBaseSource' in rt and 'original.endGD!=25785f' in rt
+assert 'BiofitLevelEditorBaseAfterBase' in editor
+assert '"BASE AFTER BASE"' in ui and '"CLUTTERFUNK"' not in ui
+assert 'portalMinGD!=0 || b.portalMaxGD!=300' in rt
+publisher=(root/'tools/level_editor/level_delta.py').read_text(encoding='utf-8-sig')
+assert 'CampaignV672' in publisher and 'BiofitLevelEditorBaseAfterBase' in publisher
 assert 'BiofitLevelEditorFidelity2' in editor
 assert 'b.id!=900003 || b.kind!="redOrb"' in rt
-for slot, count, ships, red, pads, prefix in ((4,1444,1,2,5,'do'),(5,4863,2,35,19,'cf')):
-    campaign=root/'Assets/BIOFIT/Resources/BiofitStereoLocal/CampaignV67'/str(slot)
+for slot, count, ships, red, pads, prefix in ((4,1444,1,2,5,'do'),(5,2146,1,7,6,'bab')):
+    campaign=root/'Assets/BIOFIT/Resources/BiofitStereoLocal'/('CampaignV672' if slot==5 else 'CampaignV67')/str(slot)
+    if slot==5 and not campaign.exists():
+        assert not (campaign.parent.parent/'CampaignV67/5').exists(), 'Install Base After Base V6.7.2 resources (old Clutterfunk still present)'
     if not (campaign/'Original.json').is_file() and not (campaign/'Active.json').is_file():
         continue # private resources deliberately not in CI
     assert (campaign/'Original.json').is_file() and (campaign/'Active.json').is_file()
     original=json.loads((campaign/'Original.json').read_text(encoding='utf-8-sig'))
     active=json.loads((campaign/'Active.json').read_text(encoding='utf-8-sig'))
     assert active.get('fidelityVersion')==2, 'Install Fidelity 2 resources for slot '+str(slot)
+    if slot==5:
+        import hashlib
+        assert original['sourceSha256']==active['sourceSha256']=='a4d6c6faf925054ad3466805293efa369b1072df26b50417af6338fc09ea2e64'
+        assert len(original['objects'])==2146 and original['endGD']==25785
+        assert original['initialBackground']==[40,125,255] and original['initialGround']==[0,102,255]
+        level=json.loads((campaign/'Level.json').read_text(encoding='utf-8-sig'))
+        assert level['id']==5 and level['name']=='Base After Base' and level['music']=='BiofitLocalV5/BaseAfterBase'
+        music=root/'Assets/BIOFIT/Resources/Songs/Musics/BiofitLocalV5/BaseAfterBase.mp3'
+        assert hashlib.sha256(music.read_bytes()).hexdigest()=='32cb477c3cddf168fd556d2d27fbfb6d324bc49f1333442470c3039cd75ccd59'
+        assert not (campaign.parent.parent/'CampaignV67/5').exists(), 'Old slot must be archived outside Assets'
+        for frame in ('background','ground'):
+            assert (campaign.parent.parent/'Sprites'/('bab_'+frame+'.png')).is_file()
     if active.get('editorRevision',0)!=0:
         continue # edited drafts have separate editor validation
     assert len(original['objects'])==len(active['objects'])==count
@@ -76,8 +96,15 @@ for slot, count, ships, red, pads, prefix in ((4,1444,1,2,5,'do'),(5,4863,2,35,1
     assert not any(o['kind'] in ('orb','shipPortal') for o in active['objects'])
     assert sum(o['kind']=='coin' for o in active['objects'])==3
     if slot==5:
-        assert sum(o['id']==104 for o in active['objects'])==4
-        assert sum(o['id'] in (85,86,87,97,88,89,98) for o in active['objects'])==365
+        assert sum(o['kind']=='backgroundColor' for o in active['objects'])==6
+        assert sum(o['kind']=='groundColor' for o in active['objects'])==6
+        assert sum(o['kind']=='enterEffect' for o in active['objects'])==8
+        assert sum(o['kind'] in ('gravityUp','gravityDown') for o in active['objects'])==4
+        assert aidx[1068]['xGD']==13793 and aidx[1068]['kind']=='spiderPortal'
+        assert aidx[1679]['xGD']==17985 and aidx[1679]['kind']=='cubePortal'
+        for i in (1068,1679):
+            assert aidx[i]['portalMinGD']==0 and aidx[i]['portalMaxGD']==300
+        assert aidx[475]['frames']==['bab_square_b_01']
     assert all((campaign.parent.parent/'Sprites'/(prefix+'_'+name+'.png')).is_file() for name in ('background','ground'))
     print('PASS fidelity map',slot,count,'records',red,'red orbs')
 # Red orb is the GD-yellow equivalent; do not couple it to the red pad.

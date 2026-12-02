@@ -18,7 +18,7 @@ namespace Biofit.LevelEditing
     // Editor-only IMGUI. No preview objects in scenes, no runtime editor assemblies.
     public sealed class BiofitLevelEditor : EditorWindow
     {
-        static readonly string[] Names={"Stereo Madness","Back on Track","Polargeist","Dry Out","Clutterfunk"};
+        static readonly string[] Names={"Stereo Madness","Back on Track","Polargeist","Dry Out","Base After Base"};
         static readonly string[] Kinds={"solid","hazard","decoration","cubePortal","ballPortal","spiderPortal","miniPortal","normalSizePortal","gravityUp","gravityDown","pad","pinkPad","redPad","gravityPad","orb","pinkOrb","redOrb","blueOrb","greenOrb","coin","backgroundColor","groundColor","enterEffect"};
         static readonly string[] Collisions={"Original (según tipo)","Decoración / sin contacto","Plataforma sin muerte lateral","Letal al tocar (caja)","Plataforma + muerte lateral"};
         static readonly string[] Mask={"Cube / invertido","Ball","Spider","Ship"};
@@ -69,7 +69,8 @@ namespace Biofit.LevelEditing
         string Root=>Path.GetFullPath(Path.Combine(Application.dataPath,".."));
         string MapDir=>Path.Combine(Application.dataPath,"BIOFIT/Resources/BiofitStereoLocal",BiofitStereoLocalRuntime.CampaignFolder(slot+1),(slot+1).ToString());
         string Active=>Path.Combine(MapDir,"Active.json");
-        string Work=>Path.Combine(Root,"Builds",slot>=3?"BiofitLevelEditorFidelity2":"BiofitLevelEditor",(slot+1).ToString());
+        static string WorkFolder(int index)=>index==4?"BiofitLevelEditorBaseAfterBase":index==3?"BiofitLevelEditorFidelity2":"BiofitLevelEditor";
+        string Work=>Path.Combine(Root,"Builds",WorkFolder(slot),(slot+1).ToString());
         string Draft=>Path.Combine(Work,"Draft.json");
         string Baseline=>Path.Combine(Work,"Base.json");
         string KnownActive=>Path.Combine(Work,"Active.sha256");
@@ -89,7 +90,7 @@ namespace Biofit.LevelEditing
             if(data!=null&&dirty)SaveDraft();
             string nextDir=Path.Combine(Application.dataPath,"BIOFIT/Resources/BiofitStereoLocal",BiofitStereoLocalRuntime.CampaignFolder(n+1),(n+1).ToString());
             string nextActive=Path.Combine(nextDir,"Active.json");
-            string nextWork=Path.Combine(Root,"Builds",n>=3?"BiofitLevelEditorFidelity2":"BiofitLevelEditor",(n+1).ToString());
+            string nextWork=Path.Combine(Root,"Builds",WorkFolder(n),(n+1).ToString());
             if(!File.Exists(nextActive))throw new Exception("Falta "+nextActive);
             // Preflight before switching the current document: a rejected load cannot redirect saves.
             string candidate=File.ReadAllText(nextActive);Parse(candidate);Parse(File.ReadAllText(Path.Combine(nextDir,"Original.json")));
