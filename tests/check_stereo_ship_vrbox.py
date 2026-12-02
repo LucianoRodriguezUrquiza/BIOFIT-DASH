@@ -57,7 +57,8 @@ assert "BilateralJumpCandidate += OnBilateralLegacyCandidate" in bridge
 assert "cube.onClick();" in bridge
 assert 'if (motor != null && motor.Mode != BiofitMode.Cube)' in bridge
 # Ship is retained in the historical map, not advertised in the current campaign.
-assert '"CUBO / BOLA / SPIDER"' in ui
+assert '"STEREO MADNESS", "POLARGEIST", "BASE AFTER BASE"' in ui
+assert 'BiofitStereoLocalRuntime.SelectMap(i)' in ui
 assert '"MONEDAS " + BiofitStereoCoinPickup.Collected + " / " + BiofitStereoLocalRuntime.TotalCoins' in ui
 runtime = (ROOT / "Assets/BIOFIT/GeomeTry/BiofitStereoLocalRuntime.cs").read_text("utf-8")
 hud = (ROOT / "Assets/BIOFIT/GeomeTry/BiofitV2Hud.cs").read_text("utf-8")
@@ -69,8 +70,10 @@ assert 'gameObject.SetActive(false);' in src and 'coin.gameObject.SetActive(true
 assert 'if(id==1) BiofitStereoCoinPickup.ResetRun();' in src
 assert 'if (BiofitStereoLocalRuntime.IsLocal(GameManager.Instance?.SelectedLevel)) { BiofitStereoCoinPickup.ResetRun(); motor.SetMode(BiofitMode.Cube); }' in src
 
-assert "(i == 0 ? 825 : 575)" in build
-assert '"biofitShipPortal", "biofitStereoCoin"' in build
+# Legacy video map remains checked above as a historical asset. The current
+# APK build requires only the selected local campaign, not the fallback maps.
+assert "BiofitStereoLocalRuntime.ValidateInstalled(BiofitStereoLocalRuntime.SourceSlotAt(index)-1)" in build
+assert "825 : 575" not in build
 assert "BiofitGeomeTryOriginalBuild.Verify();" in build
 # Automated reuse of the four local UI PNGs from the user's known project.
 restore = (ROOT / "tools/restore_local_biofit_ui.ps1").read_text(encoding="utf-8")
