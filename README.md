@@ -1,5 +1,7 @@
 # BIOFIT DASH V6.7.5 — Campaña reducida (02/12/2026)
 
+> **Instrucción obligatoria para nuevas conversaciones de IA (02/12/2026):** leer [AGENTS.md — protocolo PowerShell](AGENTS.md) antes de proponer o entregar cambios. Después de publicar, proporcionar un único bloque PowerShell completo, seguro y listo para copiar y pegar, con directorio, rama real, comprobación de cambios locales, `git pull --ff-only`, comprobación de errores y commit esperado. No dar comandos aislados ni pedir reinstalaciones innecesarias.
+
 Rama experimental `feat/v675-three-level-campaign`, derivada de main `24d15ddfdba42dd7f349733dcb9a1616e4142447` (incluye las últimas publicaciones de niveles). Solo tres niveles jugables: NIVEL 1 Stereo Madness (ranura fuente 1), NIVEL 2 Polargeist (ranura fuente 3), NIVEL 3 Base After Base (ranura fuente 5), más Modo Resistencia sin cambios. Las tarjetas numeradas crecen de 283×260 a 350×322; se reutiliza el arte numerado 1–3, sin nombre debajo. Resistencia conserva arte, tamaño y posición. Level Editor, vista de prueba, rutas de borradores, validación y publicación alineados con las ranuras fuente; los IDs y JSON no se renumeran. Back on Track y Dry Out dejan de ser seleccionables y verificaciones de campaña, pero sus recursos/historial quedan locales para volver a main sin reinstalar. Unity puede seguir empaquetando recursos históricos de Resources; no se modifica ni elimina ningún archivo privado. Main permanece intacta. No descargar ZIP ni reaplicar deltas. Ver [CAMPANA_V675.md](docs/CAMPANA_V675.md).
 
 ---
