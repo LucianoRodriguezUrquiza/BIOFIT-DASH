@@ -1,3 +1,16 @@
+# BIOFIT DASH V6.8.1 FINAL — main (04/12/2026)
+
+**Estado vigente:** el usuario confirmó que la última APK con FW300 AXREV2 funciona bien y autorizó explícitamente integrar toda la rama de desarrollo a main. Rama canónica: `main`; código aprobado `5c5acff4eac3041aa96bd8a0d766f053d2046a35` (CI 5/5 [47424665010](https://github.com/LucianoRodriguezUrquiza/BIOFIT-DASH/actions/runs/47424665010)). [Cierre y relevo V6.8.1](docs/CONSOLIDACION_V681.md), [auditoría FW300](docs/FW300_DASH_V681.md), [protocolo obligatorio PowerShell](AGENTS.md).
+
+- Campaña: Stereo Madness (ID 1), Polargeist (ID 3), Base After Base (ID 5) y Resistencia (ID 6). Delta publicado e66a4ee conservado. No reinstalar ni reaplicar mapas privados.
+- Dos tobillos FW300 AXREV1 o AXREV2 homogéneos, BMD15, EVENT UP bilateral, CAL vertical + IMU sin exigir XYZ. AXES/AXREF/RAW apagados; AXPAIR apagado en AXREV2; no se requiere MTU ampliado. FW230/231 homogéneos conservados en software.
+- Cooldown 400–900 ms, física, editor, joystick, CSV y GFA convencional automático conservados. SAF solo exporta; GFA avanzado desactivado. Unity: BIOFIT → Abrir Main Menu / Level Editor / Compilar APK.
+- No modificar RUNNER ni firmware en este repositorio. Próxima tarea según usuario. Aprobación funcional comunicada por el usuario, no ensayo cuantitativo exhaustivo; CSV comparativo, latencia gesto-píxel, hashes de Active locales y recepción a 100 Hz en RUNNER no certificados aquí.
+
+**Todo lo que sigue es historial de versiones, no instrucciones vigentes.** Cuando una nota antigua diga que main está intacta, que una rama experimental es la activa o que falta la prueba inicial AXREV2, se refiere a su fecha de publicación. Las ramas previas se conservan como respaldo, no son la rama ordinaria de desarrollo.
+
+---
+
 # BIOFIT DASH V6.8.1 — FW300 AXREV2/1
 
 Rama `feat/v681-fw300-axrev2`, base V6.8.0a `92823da` probada por el usuario. [Auditoría e integración](docs/FW300_DASH_V681.md). Conserva BMD15, CAL vertical sin XYZ, CSV y detector bilateral. AXPAIR apagado en AXREV2; AXREV1 sigue compatible. Validación física AXREV2 pendiente. Leer AGENTS.md.
