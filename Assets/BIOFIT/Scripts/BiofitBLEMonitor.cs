@@ -95,7 +95,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
     public bool RightTrackerConnected => right.connection==ConnectedLabel;
     public int LeftTrackerFirmware => LeftTrackerConnected?left.firmwareVersion:0;
     public int RightTrackerFirmware => RightTrackerConnected?right.firmwareVersion:0;
-    public bool CanStartCapture => !gameCaptureActive&&!eventCapture.Recording&&!CaptureSaving&&!ExportBusy&&!BmdBusy&&!busy&&RawOperation.IsCompleted&&string.IsNullOrEmpty(GfaStartBlockReason)&&(diagnosticResearchMode||ConnectedTrackerCount==0||(FixedProfileReady&&ClockAlignmentReady&&Fw300ControlReady));
+    public bool CanStartCapture => !gameCaptureActive&&!eventCapture.Recording&&!CaptureSaving&&!ExportBusy&&!BmdBusy&&!busy&&RawOperation.IsCompleted&&string.IsNullOrEmpty(GfaStartBlockReason)&&(diagnosticResearchMode||ConnectedTrackerCount==0||(FixedProfileReady&&(UsesFw300||ClockAlignmentReady)));
     public bool CanExportCapture => !gameCaptureActive&&!CaptureSaving&&!ExportBusy&&!BmdBusy;
     public Task FinishAndExportCompletion {get;private set;}=Task.CompletedTask;
 
@@ -620,6 +620,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
         gAlignedEvents = alignedEvents;
         gNearMisses = jumpDetector.NearMisses;
         lastGameSummary = ""; SavedCapturePath = ""; selectedStoredSession=-1; ExportStatus="Exportacion no iniciada"; CaptureFileStatus = "Grabando";
+        if(UsesFw300) eventCapture.RecordDiagnostic(Time.realtimeSinceStartup,0,"FW300_CAPTURE controlBlocked="+BmdControlBlocked+" reason="+FixedProfileStatus);
         eventCapture.RecordDiagnostic(Time.realtimeSinceStartup,1,left.readiness.Detail(MonotonicNow));
         eventCapture.RecordDiagnostic(Time.realtimeSinceStartup,2,right.readiness.Detail(MonotonicNow));
         foreach (Tracker tracker in new[] { left, right })

@@ -19,7 +19,7 @@ public sealed partial class BiofitBLEMonitor
     public const int RequiredProfile=15;
     private double nextProfileRetry;
     public bool FixedProfileReady=>BmdFirmwareReady&&bmdVerified&&!bmdUncertain&&bmdMask==RequiredProfile&&!BmdBusy&&Fw300Configured;
-    public string FixedProfileStatus=>FixedProfileReady?(UsesFw300?(Fw300ControlReady?"FW300 AXREV1 · PERFIL 15 CONFIRMADO":"FW300 · ESPERANDO STATUS/CAL/RELOJES"):"PERFIL 15 CONFIRMADO"):
+    public string FixedProfileStatus=>FixedProfileReady?(UsesFw300?(Fw300ControlReady?"FW300 AXREV1 · PERFIL 15 CONFIRMADO":Fw300BlockedReason):"PERFIL 15 CONFIRMADO"):
         !BothTrackersConnected?"ESPERANDO AMBOS TRACKERS":
         !BmdFirmwareReady?"ESPERANDO FW230/231 O FW300 AXREV1 IGUALES":
         BmdBusy?"APLICANDO PERFIL 15 · QUEDATE QUIETO":BmdStatus;
@@ -29,9 +29,24 @@ public sealed partial class BiofitBLEMonitor
     private bool fw300WasReady;
     private bool UsesFw300=>left.firmwareVersion==300||right.firmwareVersion==300;
     private bool Fw300Configured=>!UsesFw300||(fw300GenL==left.generation&&fw300GenR==right.generation);
+    // DASH UP uses the gravity vertical, not the optional anatomical XY map.
+    // FW300 STATUS bit 5 (axisReady) is for AXES/Runner; CAL, IMU and !calibrating
+    // are sufficient for DASH. Never require UP armed bit 6 (normal rearms).
+    private static bool DashVerticalReady(byte flags)=>(flags&0x1c)==0x0c;
     private bool Fw300ControlReady=>!UsesFw300||(FixedProfileReady&&ClockAlignmentReady&&
         left.lastStatusCallback>=bmdResumeAfter&&right.lastStatusCallback>=bmdResumeAfter&&
-        (left.readiness.Flags&0x3c)==0x2c&&(right.readiness.Flags&0x3c)==0x2c);
+        DashVerticalReady(left.readiness.Flags)&&DashVerticalReady(right.readiness.Flags));
+    private string Fw300BlockedReason
+    {
+        get
+        {
+            if(!ClockAlignmentReady)return "FW300: ESPERANDO RELOJES";
+            if(left.lastStatusCallback<bmdResumeAfter||right.lastStatusCallback<bmdResumeAfter)
+                return "FW300: ESPERANDO STATUS DE NUEVA SESION";
+            string feet=(!DashVerticalReady(left.readiness.Flags)?" I":"")+(!DashVerticalReady(right.readiness.Flags)?" D":"");
+            return "FW300: IMU/CAL PENDIENTE"+feet;
+        }
+    }
     private void InvalidateFw300Session()
     {
         fw300GenL=fw300GenR=-1;bmdVerified=false;bmdUncertain=true;

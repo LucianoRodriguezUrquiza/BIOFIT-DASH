@@ -130,25 +130,42 @@ static class BmdIntegration
         r.RejectAxes=false;
         typeof(BiofitBLEMonitor).GetField("nextProfileRetry",Private).SetValue(m,0d);
         update.Invoke(m,null);await Idle(m);
-        Check(m.FixedProfileReady&&m.BmdControlBlocked&&l.Active==15&&r.Active==15,"FW300 profile confirmed, fresh status still required");
+        Check(m.FixedProfileReady&&m.BmdControlBlocked&&m.CanStartCapture&&l.Active==15&&r.Active==15,"FW300 profile confirmed: diagnostic capture available, gameplay requires fresh status");
         Check(!l.Axes&&!r.Axes&&!l.Raw&&!r.Raw&&!l.Reference&&!r.Reference&&l.Rate==20&&r.Rate==20,"FW300 both streams disabled");
         await Task.Delay(300);Sync(m);
-        double now=System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency;
-        foreach(var side in new[]{"left","right"})
+        void Status(byte flagsL,byte flagsR)
         {
-            var tracker=typeof(BiofitBLEMonitor).GetField(side,Private).GetValue(m);
-            byte id=(byte)tracker.GetType().GetField("id").GetValue(tracker);
-            var status=new byte[20];status[0]=2;status[1]=id;status[2]=0x2c;status[6]=1;
-            ((BiofitTrackerReadiness)tracker.GetType().GetField("readiness").GetValue(tracker)).Observe(status,id,now);
-            tracker.GetType().GetField("lastStatusCallback").SetValue(tracker,now);
+            double now=System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency;
+            foreach(var side in new[]{"left","right"})
+            {
+                var tracker=typeof(BiofitBLEMonitor).GetField(side,Private).GetValue(m);
+                byte id=(byte)tracker.GetType().GetField("id").GetValue(tracker);
+                var status=new byte[20];status[0]=2;status[1]=id;status[2]=id==1?flagsL:flagsR;status[6]=1;
+                ((BiofitTrackerReadiness)tracker.GetType().GetField("readiness").GetValue(tracker)).Observe(status,id,now);
+                tracker.GetType().GetField("lastStatusCallback").SetValue(tracker,now);
+            }
         }
-        Check(!m.BmdControlBlocked&&m.CanStartCapture,"FW300 fresh calibrated status and clock opens gate");
+        Status(0x8c,0xcc); // Real FW300 flags: CAL + IMU, XYZ absent, armed optional.
+        Check(!m.BmdControlBlocked&&m.CanStartCapture,"DASH FW300 vertical only works without XYZ");
+        Status(0x8c,0xec);
+        Check(!m.BmdControlBlocked,"one tracker with XYZ and one without works");
+        Status(0x8c,0x98);
+        Check(m.BmdControlBlocked&&m.CanStartCapture&&m.FixedProfileStatus.Contains("IMU/CAL"),"calibrating blocks gameplay but permits event CSV");
+        Check(m.StartGameCapture(),"capture while FW300 control blocked");
+        Check(m.StopGameCapture(),"finish blocked diagnostic capture");await m.CaptureCompletion;
+        Check(BiofitCaptureArchive.VerifyFileStreaming(m.SavedCapturePath)&&System.IO.File.ReadAllText(m.SavedCapturePath).Contains("FW300_CAPTURE controlBlocked=True"),"blocked diagnostic CSV saved");
+        Status(0x84,0x8c);
+        Check(m.BmdControlBlocked,"missing IMU blocks");
+        Status(0x88,0x8c);
+        Check(m.BmdControlBlocked,"missing vertical CAL blocks");
+        Status(0x8c,0x8c);
+        Check(!m.BmdControlBlocked,"restored vertical calibration opens gate");
         var right=typeof(BiofitBLEMonitor).GetField("right",Private).GetValue(m);
         right.GetType().GetField("generation").SetValue(right,1);
         Check(!m.FixedProfileReady&&m.BmdControlBlocked,"FW300 stale generation blocks immediately");
         right.GetType().GetField("firmwareVersion").SetValue(right,231);
         Check(!m.BmdFirmwareReady&&m.BmdControlBlocked,"mixed versions blocked");
-        Console.WriteLine("PASS FW300 AXREV1: exact revision, stream failure, bilateral readback, fresh status, generation, mixed versions");
+        Console.WriteLine("PASS FW300 AXREV1: exact revision, stream failure, bilateral readback, vertical-only CAL, diagnostic CSV, generation, mixed versions");
     }
     static async Task FixedProfile()
     {

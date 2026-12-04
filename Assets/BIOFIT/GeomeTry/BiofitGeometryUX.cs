@@ -1589,13 +1589,13 @@ namespace Biofit.GeomeTryOriginal
                 "\nCOOLDOWN: "+m.PairCooldownMilliseconds+" ms | SYNC: "+m.CaptureSyncCount+
                 "\nEVENTOS: "+m.CapturedEventCount;
             statusLabel.text=m==null?"Sin receptor BLE":saving?"Cerrando y verificando CSV":exporting||error||done?export+"\n"+m.CaptureFileStatus:
-                m.ConnectedTrackerCount>0&&!m.FixedProfileReady?m.FixedProfileStatus:m.CaptureFileStatus;
+                m.ConnectedTrackerCount>0&&m.BmdControlBlocked?m.FixedProfileStatus:m.CaptureFileStatus;
             settingsMainText.text=active?"FINALIZAR Y DESCARGAR":saving?"FINALIZANDO...":exporting?"EXPORTANDO...":"INICIAR REGISTRO";
             settingsMainButton.interactable=m!=null&&(active?!m.BmdBusy&&!exporting:!saving&&!exporting&&m.CanStartCapture);
             settingsSyncButton.interactable=active;
             settingsSafButton.interactable=settingsReexportButton.interactable=m!=null&&m.CanExportCapture;
             settingsCooldownText.text=m==null?"COOLDOWN":"COOLDOWN: "+m.PairCooldownMilliseconds+" ms";
-            settingsSystem.text=m==null?"0/2 TRACKERS · RECEPTOR NO DISPONIBLE":m.ConnectedTrackerCount+"/2 TRACKERS · RELOJES "+(m.ClockAlignmentReady?"SINCRONIZADOS":"PENDIENTES")+" · "+(m.BmdControlBlocked?"CONTROL BLE BLOQUEADO":m.BothTrackersConnected?(m.ClockAlignmentReady?"CONTROL BLE HABILITADO":"ESPERANDO SINCRONIZACIÓN"):"ESPERANDO TRACKERS");
+            settingsSystem.text=m==null?"0/2 TRACKERS · RECEPTOR NO DISPONIBLE":m.ConnectedTrackerCount+"/2 TRACKERS · RELOJES "+(m.ClockAlignmentReady?"SINCRONIZADOS":"PENDIENTES")+" · "+(m.BmdControlBlocked?"CONTROL BLE BLOQUEADO":m.BothTrackersConnected?(m.ClockAlignmentReady?"CONTROL BLE HABILITADO":"ESPERANDO SINCRONIZACIÓN"):"ESPERANDO TRACKERS")+(m.BmdControlBlocked&&m.ConnectedTrackerCount>0?"\n"+m.FixedProfileStatus:"");
         }
 
         private void BuildOtherScene(string scene)

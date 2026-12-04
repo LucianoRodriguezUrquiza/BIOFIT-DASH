@@ -2,6 +2,8 @@
 
 Rama `feat/v680-fw300-axrev1`, basada en V6.7.5 y el delta Base After Base e66a4ee. Ver [integración FW300]( docs/FW300_DASH_V680.md ) y AGENTS.md. BMD15 bilateral, AXES/AXREF/RAW OFF, versiones iguales y verificación de revisión, perfil, reloj y estado. Validación física pendiente. No modifica los mapas ni el firmware.
 
+**Hotfix V6.8.0a (04/12/2026):** DASH no exige calibración anatómica XYZ para UP; conserva CAL vertical e IMU, y permite CSV diagnóstico con perfil FW300 confirmado aunque el control esté bloqueado. Ver documento FW300. Validación física pendiente.
+
 ---
 
 # BIOFIT DASH V6.7.5 — Campaña reducida (02/12/2026)
