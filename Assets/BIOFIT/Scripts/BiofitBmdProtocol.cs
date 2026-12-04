@@ -106,36 +106,45 @@ public static class BiofitBmdProtocol
 public sealed class BiofitBmdLink
 {
     private readonly IBleCharacteristic config;
+    private readonly Func<bool> current;
+    private int batchEpoch;
+    private void EnsureCurrent(){if(!current())throw new InvalidOperationException("CONFIG: enlace anterior");}
     private readonly SemaphoreSlim serial=new SemaphoreSlim(1,1);
     private readonly object gate=new object();
     private TaskCompletionSource<byte[]> reply;
     private Func<byte[],bool> matches;
-    public BiofitBmdLink(IBleCharacteristic characteristic){config=characteristic??throw new ArgumentNullException(nameof(characteristic));}
-    private void Receive(byte[] bytes)
+    public BiofitBmdLink(IBleCharacteristic characteristic,Func<bool> isCurrent=null){config=characteristic??throw new ArgumentNullException(nameof(characteristic));current=isCurrent??(()=>true);}
+    private void Receive(byte[] bytes,int epoch)
     {
         if(bytes==null)return;
         lock(gate)
         {
-            if(reply==null)return;
+            if(reply==null||epoch!=batchEpoch||!current())return;
             if(matches(bytes))reply.TrySetResult((byte[])bytes.Clone());
-            else if(bytes.Length<=20&&Encoding.ASCII.GetString(bytes).StartsWith("ERR,D,",StringComparison.Ordinal))
+            else if(bytes.Length<=20&&(Encoding.ASCII.GetString(bytes).StartsWith("ERR,D,",StringComparison.Ordinal)||Encoding.ASCII.GetString(bytes).StartsWith("ERR,AX",StringComparison.Ordinal)))
                 reply.TrySetException(new InvalidOperationException(Encoding.ASCII.GetString(bytes)));
         }
     }
     public async Task Batch(Func<BiofitBmdLink,Task> action,CancellationToken token)
     {
         await serial.WaitAsync(token);
+        int epoch;
+        lock(gate){epoch=++batchEpoch;}
         try
         {
+            EnsureCurrent();
             using(var start=CancellationTokenSource.CreateLinkedTokenSource(token))
             {
                 start.CancelAfter(TimeSpan.FromSeconds(5));
-                await config.SubscribeAsync(Receive,start.Token);
+                await config.SubscribeAsync(bytes=>Receive(bytes,epoch),start.Token);
+                EnsureCurrent();
             }
             await action(this);
+            EnsureCurrent();
         }
         finally
         {
+            lock(gate){batchEpoch++;}
             try
             {
                 using(var end=new CancellationTokenSource(TimeSpan.FromSeconds(5)))await config.UnsubscribeAsync(end.Token);
@@ -149,7 +158,7 @@ public sealed class BiofitBmdLink
         if(bytes.Length>20)throw new ArgumentOutOfRangeException(nameof(command));
         for(int attempt=0;attempt<2;attempt++)
         {
-            token.ThrowIfCancellationRequested();
+            token.ThrowIfCancellationRequested();EnsureCurrent();
             var waiter=new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
             lock(gate){if(reply!=null)throw new InvalidOperationException("CONFIG ocupado");reply=waiter;matches=accept;}
             try
@@ -160,7 +169,8 @@ public sealed class BiofitBmdLink
                     using(timeout.Token.Register(()=>waiter.TrySetCanceled()))
                     {
                         await config.WriteAsync(bytes,true,timeout.Token);
-                        return await waiter.Task;
+                        var result=await waiter.Task;
+                        EnsureCurrent();token.ThrowIfCancellationRequested();return result;
                     }
                 }
             }
@@ -168,6 +178,30 @@ public sealed class BiofitBmdLink
             finally {lock(gate){reply=null;matches=null;}}
         }
         throw new TimeoutException("Sin respuesta CONFIG: "+command);
+    }
+    // FW300 AXREV1: exact acknowledgements and independent readback of AX streams.
+    private async Task ExpectText(string command,string expected,CancellationToken token)
+    {
+        await Send(command,b=>Encoding.ASCII.GetString(b)==expected,token);
+    }
+    public async Task<uint> ConfigureFw300Dash(CancellationToken token)
+    {
+        await ExpectText("AXREV","AXREV,300,1",token);
+        await ExpectText("AXCAP","AXCAP,300,20,50,100",token);
+        uint nonce=await GetNonce(token);
+        await ExpectText("AXSTREAM,0","OK,AXSTREAM,0",token);
+        await ExpectText("AXRATE,20","OK,AXRATE,20",token);
+        await ExpectText("AXREF,0","OK,AXREF,0",token);
+        await ExpectText("STREAM,0","OK,STREAM,0",token);
+        await VerifyFw300Dash(nonce,token);
+        return nonce;
+    }
+    public async Task VerifyFw300Dash(uint nonce,CancellationToken token)
+    {
+        await ExpectText("AXSTREAM","AXSTREAM,0",token);
+        await ExpectText("AXRATE","AXRATE,20",token);
+        await ExpectText("AXREF","AXREF,0",token);
+        if(await GetNonce(token)!=nonce)throw new InvalidOperationException("FW300: reinicio durante configuracion");
     }
     public async Task<uint> GetNonce(CancellationToken token)
     {

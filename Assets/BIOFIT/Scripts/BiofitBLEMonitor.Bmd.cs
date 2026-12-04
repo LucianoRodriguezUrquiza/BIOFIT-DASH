@@ -18,17 +18,36 @@ public sealed partial class BiofitBLEMonitor
     private bool diagnosticResearchMode;
     public const int RequiredProfile=15;
     private double nextProfileRetry;
-    public bool FixedProfileReady=>BmdFirmwareReady&&bmdVerified&&!bmdUncertain&&bmdMask==RequiredProfile&&!BmdBusy;
-    public string FixedProfileStatus=>FixedProfileReady?"PERFIL 15 CONFIRMADO":
+    public bool FixedProfileReady=>BmdFirmwareReady&&bmdVerified&&!bmdUncertain&&bmdMask==RequiredProfile&&!BmdBusy&&Fw300Configured;
+    public string FixedProfileStatus=>FixedProfileReady?(UsesFw300?(Fw300ControlReady?"FW300 AXREV1 · PERFIL 15 CONFIRMADO":"FW300 · ESPERANDO STATUS/CAL/RELOJES"):"PERFIL 15 CONFIRMADO"):
         !BothTrackersConnected?"ESPERANDO AMBOS TRACKERS":
-        !BmdFirmwareReady?"ESPERANDO FW231/230 COMPATIBLES":
+        !BmdFirmwareReady?"ESPERANDO FW230/231 O FW300 AXREV1 IGUALES":
         BmdBusy?"APLICANDO PERFIL 15 · QUEDATE QUIETO":BmdStatus;
     private double bmdResumeAfter;
     private int bmdMask=-1;
+    private int fw300GenL=-1,fw300GenR=-1;
+    private bool fw300WasReady;
+    private bool UsesFw300=>left.firmwareVersion==300||right.firmwareVersion==300;
+    private bool Fw300Configured=>!UsesFw300||(fw300GenL==left.generation&&fw300GenR==right.generation);
+    private bool Fw300ControlReady=>!UsesFw300||(FixedProfileReady&&ClockAlignmentReady&&
+        left.lastStatusCallback>=bmdResumeAfter&&right.lastStatusCallback>=bmdResumeAfter&&
+        (left.readiness.Flags&0x3c)==0x2c&&(right.readiness.Flags&0x3c)==0x2c);
+    private void InvalidateFw300Session()
+    {
+        fw300GenL=fw300GenR=-1;bmdVerified=false;bmdUncertain=true;
+        fw300WasReady=false;CancelBmd();InvalidateControl();
+    }
+    private void RefreshFw300Boundary()
+    {
+        bool ready=UsesFw300&&Fw300ControlReady;
+        if(fw300WasReady&&!ready)InvalidateControl();
+        fw300WasReady=ready;
+    }
     public bool BmdBusy=>bmdCancel!=null;
-    private static bool DiagnosticFirmware(int v)=>v==230||v==231;
+    private static bool DiagnosticFirmware(int v)=>v==230||v==231||v==300;
+    private static bool FastTraceFirmware(int v)=>v==231||v==300;
     public bool BmdFirmwareReady=>BothTrackersConnected&&DiagnosticFirmware(left.firmwareVersion)&&left.firmwareVersion==right.firmwareVersion&&leftBmd!=null&&rightBmd!=null;
-    public bool BmdFastTrace=>BmdFirmwareReady&&left.firmwareVersion==231;
+    public bool BmdFastTrace=>BmdFirmwareReady&&FastTraceFirmware(left.firmwareVersion);
     public int BmdTraceSeconds {get;private set;}=0; // 0 = compatible legacy ring
     public string BmdPlacement {get;private set;}="TOBILLOS";
     public bool BmdAutoEnabled {get;private set;} // OFF by default; normal play remains compatible
@@ -44,7 +63,7 @@ public sealed partial class BiofitBLEMonitor
             if(!diagnosticResearchMode)return "";
             if(BmdAutoPending)return "GFA anterior pendiente: recuperar datos antes de iniciar";
             if(!BmdAutoEnabled)return "";
-            if(!BmdFastTrace)return "GFA requiere ambos trackers FW231 conectados";
+            if(!BmdFastTrace)return "GFA requiere ambos trackers FW231 conectados o ambos FW300 AXREV1";
             if(!bmdVerified||bmdUncertain)return "GFA: confirmar perfil de ambos trackers";
             if(!ClockAlignmentReady)return "GFA: esperar sincronizacion de relojes";
             if(BmdTraceArmed)return "GFA: congelar TRACE manual primero";
@@ -77,7 +96,7 @@ public sealed partial class BiofitBLEMonitor
     private int autoGenL,autoGenR;
     private Task autoOperation=Task.CompletedTask;
     public bool BmdAutoSession=>autoAcceptMarkers||!autoOperation.IsCompleted;
-    public void ToggleBmdAuto(){if(!diagnosticResearchMode)return;if(!BmdBusy&&!GameCaptureActive&&!CaptureSaving&&!ExportBusy&&!BmdAutoSession&&!BmdTraceArmed){BmdAutoEnabled=!BmdAutoEnabled;PlayerPrefs.SetInt("BIOFIT_GFA_AUTO",BmdAutoEnabled?1:0);PlayerPrefs.Save();BmdAutoStatus=BmdAutoEnabled?"GFA auto listo (FW231)":"GFA auto OFF";}}
+    public void ToggleBmdAuto(){if(!diagnosticResearchMode)return;if(!BmdBusy&&!GameCaptureActive&&!CaptureSaving&&!ExportBusy&&!BmdAutoSession&&!BmdTraceArmed){BmdAutoEnabled=!BmdAutoEnabled;PlayerPrefs.SetInt("BIOFIT_GFA_AUTO",BmdAutoEnabled?1:0);PlayerPrefs.Save();BmdAutoStatus=BmdAutoEnabled?"GFA auto listo (FW231/FW300)":"GFA auto OFF";}}
     private string bmdTraceOwner="";
     private int bmdQueryLeft=-1,bmdQueryRight=-1;
     public void CycleBmdDuration(){if(!BmdBusy&&!GameCaptureActive&&!BmdTraceArmed)BmdTraceSeconds=BmdTraceSeconds==0?5:BmdTraceSeconds==5?15:BmdTraceSeconds==15?30:BmdTraceSeconds==30?60:0;}
@@ -98,7 +117,7 @@ public sealed partial class BiofitBLEMonitor
         RequestBmd("query");
     }
     public bool BmdControlBlocked=>!diagnosticResearchMode?(BmdBusy||bmdUncertain||
-        (ConnectedTrackerCount>0&&!FixedProfileReady)):BmdBusy||bmdUncertain||
+        (ConnectedTrackerCount>0&&(!FixedProfileReady||!Fw300ControlReady))):BmdBusy||bmdUncertain||
         ((DiagnosticFirmware(left.firmwareVersion)||DiagnosticFirmware(right.firmwareVersion))&&(!BmdFirmwareReady||!bmdVerified));
     private bool BmdEventAllowed(double callback)=>!BmdControlBlocked&&callback>=bmdResumeAfter;
     public string BmdStatus {get;private set;}="BMD: consultar ambos trackers";
@@ -154,10 +173,11 @@ public sealed partial class BiofitBLEMonitor
     private void BmdDisconnected(Tracker tracker)
     {
         if(tracker.id==1)leftBmd=null;else rightBmd=null;
+        fw300GenL=fw300GenR=-1;fw300WasReady=false;
         if(bmdVerified||bmdUncertain||DiagnosticFirmware(tracker.firmwareVersion)){bmdUncertain=true;bmdVerified=false;}
         BmdTraceArmed=false;bmdQueryLeft=bmdQueryRight=-1;
         if(tracker.id==1)autoArmedL=false;else autoArmedR=false;
-        if(tracker.firmwareVersion!=231)ClearBmdDownloadCache(); // FW231 cache includes boot nonce
+        if(!FastTraceFirmware(tracker.firmwareVersion))ClearBmdDownloadCache(); // extended cache includes boot nonce
         CancelBmd();
     }
     private void BmdResetBoundary()
@@ -169,7 +189,7 @@ public sealed partial class BiofitBLEMonitor
     {
         if(BmdBusy||busy||!RawOperation.IsCompleted||rawActive||rawMayBeStreaming||CaptureSaving||ExportBusy)
         {BmdStatus="BMD: esperar BLE/RAW/exportación; RAW debe estar OFF";return false;}
-        if(!BmdFirmwareReady){BmdStatus="BMD: conectar ambos FW230 o ambos FW231 y esperar versión";return false;}
+        if(!BmdFirmwareReady){BmdStatus="BMD: conectar dos FW230, FW231 o FW300 AXREV1 iguales";return false;}
         if(BmdAutoSession&&op!="query"){BmdStatus="GFA: finalizar sesión automática antes de operar";return false;}
         if((op=="profile"||op=="download"||op=="autoDownload")&&GameCaptureActive)
         {BmdStatus="BMD: FINALIZÁ el CSV antes de cambiar perfil o descargar";return false;}
@@ -183,7 +203,7 @@ public sealed partial class BiofitBLEMonitor
         if(op=="autoDownloadExport")op="autoDownload";
         if(op!="query"&&op!="profile"&&op!="start"&&op!="freeze"&&op!="download"&&op!="autoDownload")return;
         if(mask<0||mask>15||!BmdCanOperate(op))return;
-        if(op=="autoDownload"&&!BmdFastTrace){BmdStatus="GFA automático requiere ambos FW231";return;}
+        if(op=="autoDownload"&&!BmdFastTrace){BmdStatus="GFA automático requiere ambos FW231 o FW300 AXREV1";return;}
         if((op=="start"||op=="freeze"||op=="download"||op=="autoDownload")&&!bmdVerified)
         {BmdStatus="BMD: consultá y confirmá perfiles primero";return;}
         bmdCancel=new CancellationTokenSource();
@@ -205,6 +225,16 @@ public sealed partial class BiofitBLEMonitor
             {
                 bmdVerified=false;bmdUncertain=true;
                 BiofitBmdProtocol.Profile lp=default,rp=default;
+                bool fw300=left.firmwareVersion==300;
+                uint nonceL=0,nonceR=0;
+                if(fw300)
+                {
+                    fw300GenL=fw300GenR=-1;
+                    await l.Batch(async x=>nonceL=await x.ConfigureFw300Dash(token),token);
+                    CheckBmdConnection(l,r,lg,rg,token);
+                    await r.Batch(async x=>nonceR=await x.ConfigureFw300Dash(token),token);
+                    CheckBmdConnection(l,r,lg,rg,token);
+                }
                 if(!diagnosticResearchMode)
                 {
                     // Freeze any recording left by a previous APK. Retain the old
@@ -250,16 +280,30 @@ public sealed partial class BiofitBLEMonitor
                     if(lp.Token!=lt||rp.Token!=rt||!lp.Applied(mask)||!rp.Applied(mask))
                         throw new InvalidOperationException("Readback incorrecto");
                 }
-                if(!lp.Applied(lp.Active)||!rp.Applied(lp.Active)||(!diagnosticResearchMode&&lp.Active!=RequiredProfile))throw new InvalidOperationException("Perfiles distintos o pendientes: I "+lp+" D "+rp);
+                if(!lp.Applied(lp.Active)||!rp.Applied(lp.Active)||lp.Active!=rp.Active||(!diagnosticResearchMode&&lp.Active!=RequiredProfile))throw new InvalidOperationException("Perfiles distintos o pendientes: I "+lp+" D "+rp);
+                if(fw300)
+                {
+                    await l.Batch(x=>x.VerifyFw300Dash(nonceL,token),token);
+                    CheckBmdConnection(l,r,lg,rg,token);
+                    await r.Batch(x=>x.VerifyFw300Dash(nonceR,token),token);
+                }
                 CheckBmdConnection(l,r,lg,rg,token);
+                if(fw300)
+                {
+                    fw300GenL=lg;fw300GenR=rg;
+                    timeAligner.Reset(1);timeAligner.Reset(2);
+                    left.readiness.Reset();right.readiness.Reset();
+                    left.lastStatusCallback=right.lastStatusCallback=0;
+                    RecordControlDiagnostic("FW300_AXREV1 AXES=OFF AXREF=OFF RAW=OFF nonceI="+nonceL+" nonceD="+nonceR);
+                }
                 bmdMask=lp.Active;bmdVerified=true;bmdUncertain=false;
-                BmdStatus="Ambos confirmados: perfil "+bmdMask;
+                BmdStatus="Ambos confirmados: perfil "+bmdMask+(fw300?" · FW300 AXREV1":"");
                 RecordControlDiagnostic("BMD_PROFILE mask="+bmdMask+" left="+lp+" right="+rp);
             }
             else if(op=="start"||op=="freeze")
             {
                 bool fast=BmdFastTrace;
-                if(op=="start"&&BmdTraceSeconds!=0&&!fast)throw new InvalidOperationException("Duración ampliada requiere FW231");
+                if(op=="start"&&BmdTraceSeconds!=0&&!fast)throw new InvalidOperationException("Duración ampliada requiere FW231 o FW300 AXREV1");
                 string cmd=op=="start"?(BmdTraceSeconds==0?"D,T,1":"D,S,"+BmdTraceSeconds):"D,T,0";
                 if(op=="start"){
                     if(!BmdTraceArmed){ClearBmdDownloadCache();BmdTracePath="";bmdTraceOwner=GameCaptureActive&&sessionFile!=null?sessionFile.Path:"";}
@@ -471,7 +515,7 @@ public sealed partial class BiofitBLEMonitor
     private async Task DownloadCurrentGfa(string expected)
     {
         if(!BmdAutoPending||autoOwner!=expected)return;
-        if(!BmdFastTrace||!bmdVerified)throw new IOException("GFA: reconectar ambos FW231 y confirmar perfil para reintentar");
+        if(!BmdFastTrace||!bmdVerified)throw new IOException("GFA: reconectar ambos FW231 o FW300 AXREV1 y confirmar perfil para reintentar");
         var operation=new CancellationTokenSource();
         bmdCancel=operation;bool acquired=false;
         try

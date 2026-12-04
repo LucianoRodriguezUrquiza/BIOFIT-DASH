@@ -15,6 +15,7 @@ static class BmdIntegration
     {
         readonly byte id;
         public int Active,Token,Target;public bool FailProfile,Silent;
+        public bool Axes=true,Reference=true,Raw=true,WrongRevision,RejectAxes;public int Rate=100;
         public int Writes,AutoToken;public bool Armed,FailSecondMark,FailBlocks;
         public int BlockRequests;
         public readonly List<(int id,uint target)> Marks=new List<(int,uint)>();
@@ -31,7 +32,16 @@ static class BmdIntegration
             cancellationToken.ThrowIfCancellationRequested();Writes++;
             if(Silent)return Task.CompletedTask;
             string command=Encoding.ASCII.GetString(data);
-            if(command=="D,GET")Emit("P,"+Active+","+Target+","+Token+",0");
+            if(command=="AXREV")Emit(WrongRevision?"ERR,AX,REV":"AXREV,300,1");
+            else if(command=="AXCAP")Emit("AXCAP,300,20,50,100");
+            else if(command=="AXSTREAM,0"){if(RejectAxes)Emit("ERR,AX,STOP");else{Axes=false;Emit("OK,"+command);}}
+            else if(command=="AXRATE,20"){Rate=20;Reference=false;Emit("OK,"+command);}
+            else if(command=="AXREF,0"){Reference=false;Emit("OK,"+command);}
+            else if(command=="STREAM,0"){Raw=false;Emit("OK,"+command);}
+            else if(command=="AXSTREAM")Emit("AXSTREAM,"+(Axes?1:0));
+            else if(command=="AXRATE")Emit("AXRATE,"+Rate);
+            else if(command=="AXREF")Emit("AXREF,"+(Reference?1:0));
+            else if(command=="D,GET")Emit("P,"+Active+","+Target+","+Token+",0");
             else if(command.StartsWith("D,P,"))
             {
                 if(FailProfile)Emit("ERR,D,PROFILE");
@@ -90,6 +100,7 @@ static class BmdIntegration
     public static async Task Run()
     {
         await FixedProfile();
+        await Fw300();
         var m=Research();var l=new TrackerConfig(1);var r=new TrackerConfig(2);
         Attach(m,l,r,230);
         await Legacy(m,l,r);
@@ -105,6 +116,39 @@ static class BmdIntegration
             tracker.GetType().GetField("firmwareVersion").SetValue(tracker,version);
             typeof(BiofitBLEMonitor).GetField(side+"Bmd",Private).SetValue(m,new BiofitBmdLink(side=="left"?l:r));
         }
+    }
+    static async Task Fw300()
+    {
+        var m=new BiofitBLEMonitor();var l=new TrackerConfig(1);var r=new TrackerConfig(2){WrongRevision=true};Attach(m,l,r,300);
+        var update=typeof(BiofitBLEMonitor).GetMethod("BmdAutoQuery",Private);
+        update.Invoke(m,null);await Idle(m);
+        Check(!m.FixedProfileReady&&m.BmdControlBlocked,"FW300 wrong AXREV blocked");
+        r.WrongRevision=false;r.RejectAxes=true;
+        typeof(BiofitBLEMonitor).GetField("nextProfileRetry",Private).SetValue(m,0d);
+        update.Invoke(m,null);await Idle(m);
+        Check(!m.FixedProfileReady&&m.BmdControlBlocked,"FW300 stream stop failure blocked");
+        r.RejectAxes=false;
+        typeof(BiofitBLEMonitor).GetField("nextProfileRetry",Private).SetValue(m,0d);
+        update.Invoke(m,null);await Idle(m);
+        Check(m.FixedProfileReady&&m.BmdControlBlocked&&l.Active==15&&r.Active==15,"FW300 profile confirmed, fresh status still required");
+        Check(!l.Axes&&!r.Axes&&!l.Raw&&!r.Raw&&!l.Reference&&!r.Reference&&l.Rate==20&&r.Rate==20,"FW300 both streams disabled");
+        await Task.Delay(300);Sync(m);
+        double now=System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency;
+        foreach(var side in new[]{"left","right"})
+        {
+            var tracker=typeof(BiofitBLEMonitor).GetField(side,Private).GetValue(m);
+            byte id=(byte)tracker.GetType().GetField("id").GetValue(tracker);
+            var status=new byte[20];status[0]=2;status[1]=id;status[2]=0x2c;status[6]=1;
+            ((BiofitTrackerReadiness)tracker.GetType().GetField("readiness").GetValue(tracker)).Observe(status,id,now);
+            tracker.GetType().GetField("lastStatusCallback").SetValue(tracker,now);
+        }
+        Check(!m.BmdControlBlocked&&m.CanStartCapture,"FW300 fresh calibrated status and clock opens gate");
+        var right=typeof(BiofitBLEMonitor).GetField("right",Private).GetValue(m);
+        right.GetType().GetField("generation").SetValue(right,1);
+        Check(!m.FixedProfileReady&&m.BmdControlBlocked,"FW300 stale generation blocks immediately");
+        right.GetType().GetField("firmwareVersion").SetValue(right,231);
+        Check(!m.BmdFirmwareReady&&m.BmdControlBlocked,"mixed versions blocked");
+        Console.WriteLine("PASS FW300 AXREV1: exact revision, stream failure, bilateral readback, fresh status, generation, mixed versions");
     }
     static async Task FixedProfile()
     {

@@ -1,3 +1,9 @@
+# BIOFIT DASH V6.8.0 candidata — compatibilidad FW300 AXREV1
+
+Rama `feat/v680-fw300-axrev1`, basada en V6.7.5 y el delta Base After Base e66a4ee. Ver [integración FW300]( docs/FW300_DASH_V680.md ) y AGENTS.md. BMD15 bilateral, AXES/AXREF/RAW OFF, versiones iguales y verificación de revisión, perfil, reloj y estado. Validación física pendiente. No modifica los mapas ni el firmware.
+
+---
+
 # BIOFIT DASH V6.7.5 — Campaña reducida (02/12/2026)
 
 > **Instrucción obligatoria para nuevas conversaciones de IA (02/12/2026):** leer [AGENTS.md — protocolo PowerShell](AGENTS.md) antes de proponer o entregar cambios. Después de publicar, proporcionar un único bloque PowerShell completo, seguro y listo para copiar y pegar, con directorio, rama real, comprobación de cambios locales, `git pull --ff-only`, comprobación de errores y commit esperado. No dar comandos aislados ni pedir reinstalaciones innecesarias.

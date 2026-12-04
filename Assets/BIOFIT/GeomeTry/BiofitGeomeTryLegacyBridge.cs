@@ -178,7 +178,7 @@ namespace Biofit.GeomeTryOriginal
             // thresholds, 180 ms pairing and the 900 ms legacy cooldown.
             // Do NOT reinterpret this event as a second physiological detector.
             if (monitor == null || monitor.PhaseFastPairs || monitor.LiftCycleMode ||
-                !monitor.BothTrackersConnected || !monitor.ClockAlignmentReady ||
+                !monitor.BothTrackersConnected || !monitor.ClockAlignmentReady || monitor.BmdControlBlocked ||
                 SceneManager.GetActiveScene().name != LevelScene ||
                 GameManager.Instance == null || !GameManager.Instance.PlayMode ||
                 KeyPressed == null)

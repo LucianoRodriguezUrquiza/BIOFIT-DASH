@@ -95,7 +95,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
     public bool RightTrackerConnected => right.connection==ConnectedLabel;
     public int LeftTrackerFirmware => LeftTrackerConnected?left.firmwareVersion:0;
     public int RightTrackerFirmware => RightTrackerConnected?right.firmwareVersion:0;
-    public bool CanStartCapture => !gameCaptureActive&&!eventCapture.Recording&&!CaptureSaving&&!ExportBusy&&!BmdBusy&&!busy&&RawOperation.IsCompleted&&string.IsNullOrEmpty(GfaStartBlockReason)&&(diagnosticResearchMode||ConnectedTrackerCount==0||(FixedProfileReady&&ClockAlignmentReady));
+    public bool CanStartCapture => !gameCaptureActive&&!eventCapture.Recording&&!CaptureSaving&&!ExportBusy&&!BmdBusy&&!busy&&RawOperation.IsCompleted&&string.IsNullOrEmpty(GfaStartBlockReason)&&(diagnosticResearchMode||ConnectedTrackerCount==0||(FixedProfileReady&&ClockAlignmentReady&&Fw300ControlReady));
     public bool CanExportCapture => !gameCaptureActive&&!CaptureSaving&&!ExportBusy&&!BmdBusy;
     public Task FinishAndExportCompletion {get;private set;}=Task.CompletedTask;
 
@@ -1023,7 +1023,8 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
             {
                 var raw=await service.GetCharacteristicAsync(RawUuid,token);
                 var config=await service.GetCharacteristicAsync(ConfigUuid,token);
-                if(id==1)leftBmd=new BiofitBmdLink(config);else rightBmd=new BiofitBmdLink(config);
+                var bmdLink=new BiofitBmdLink(config,()=>generation==System.Threading.Volatile.Read(ref tracker.generation));
+                if(id==1)leftBmd=bmdLink;else rightBmd=bmdLink;
                 var link=new BiofitRawLink(raw,config);
                 await link.SetAsync(false,null);
                 if(id==1)leftRaw=link;else rightRaw=link;
@@ -1107,6 +1108,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
             }
         }
         BmdAutoQuery();
+        RefreshFw300Boundary();
         inputEngine.Update(Time.realtimeSinceStartup);
         sessionLogger.ObserveCadence(inputEngine.EstimatedCadence);
     }
@@ -1120,11 +1122,13 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
         double callbackSeconds = packet.callbackTicks /
             (double)System.Diagnostics.Stopwatch.Frequency;
         Tracker tracker = packet.expectedId == 1 ? left : right;
+        if(UsesFw300&&callbackSeconds<bmdResumeAfter)return;
         uint sensor = U32(b, 6);
         if (tracker.hasStatus && unchecked((int)(sensor - tracker.lastStatusMs)) < 0)
         {
             tracker.gate.Reset(); tracker.statusGate.Reset(); tracker.hasLastTimestamp = false;
             jumpDetector.ClearPending();
+            if(UsesFw300)InvalidateFw300Session();
         }
         tracker.statusGate.ObserveSequence(U16(b,4));
         if (tracker.lastStatusCallback > 0)
@@ -1185,7 +1189,12 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
                       new[]{"rearms","blockMask","blockedSamples","calSamples","restRejected","fwVersion"};
         string detail="FW2 page="+page+" sensorMs="+U32(b,4)+" flags="+b[3];
         for(int i=0;i<6;i++) detail+=" "+names[i]+"="+((page==0&&(i==2||i==3))?I16(b,8+i*2):(int)U16(b,8+i*2));
-        if(page==3) tracker.firmwareVersion=U16(b,18);
+        if(page==3)
+        {
+            int version=U16(b,18);
+            if(tracker.firmwareVersion!=0&&tracker.firmwareVersion!=version&&(tracker.firmwareVersion==300||version==300))InvalidateFw300Session();
+            tracker.firmwareVersion=version;
+        }
         if(page==0) tracker.detector=detail; else tracker.configPages[page]=detail;
         eventCapture.RecordDiagnostic(Time.realtimeSinceStartup,packet.expectedId,detail);
     }
@@ -1278,7 +1287,8 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
             callbackSeconds.ToString("F6",System.Globalization.CultureInfo.InvariantCulture);
         dispatchStarted=MonotonicNow; currentCallbackSeconds=callbackSeconds;
         bool phaseEvidence = (b[3] & 0x10) != 0; // fw2.2.8 V2 EVENT flag bit4
-        bool bmdAllowed=BmdEventAllowed(callbackSeconds);
+        bool bmdAllowed=BmdEventAllowed(callbackSeconds)&&(!UsesFw300||(timeAligned&&pairSeconds>=bmdResumeAfter));
+        if(UsesFw300&&!bmdAllowed)jumpDetector.ClearPending();
         if(gameCaptureActive && fresh && eventType==3 && !LiftCycleMode && bmdAllowed && timeAligner.IsReady(callbackSeconds))
             eventCapture.RecordDiagnostic(receivedSeconds,state.id,bmdShadow.Observe(state.id,pairSeconds,verticalG,PairCooldownMilliseconds,jumpDetector.MaxPairGapWindowSeconds)+" "+CurrentEventTrace);
         bool paired = fresh && timeAligner.IsReady(callbackSeconds) && eventType == 3 && !LiftCycleMode && bmdAllowed &&
