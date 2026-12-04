@@ -15,7 +15,8 @@ static class BmdIntegration
     {
         readonly byte id;
         public int Active,Token,Target;public bool FailProfile,Silent;
-        public bool Axes=true,Reference=true,Raw=true,WrongRevision,RejectAxes;public int Rate=100;
+        public bool Axes=true,Reference=true,Raw=true,WrongRevision,RejectAxes,Paired,RejectPair,WrongPairReadback,RebootOnFinalReadback;public int Rate=100,Revision=1,NonceReads;
+        public readonly List<string> Commands=new List<string>();
         public int Writes,AutoToken;public bool Armed,FailSecondMark,FailBlocks;
         public int BlockRequests;
         public readonly List<(int id,uint target)> Marks=new List<(int,uint)>();
@@ -31,11 +32,13 @@ static class BmdIntegration
         {
             cancellationToken.ThrowIfCancellationRequested();Writes++;
             if(Silent)return Task.CompletedTask;
-            string command=Encoding.ASCII.GetString(data);
-            if(command=="AXREV")Emit(WrongRevision?"ERR,AX,REV":"AXREV,300,1");
+            string command=Encoding.ASCII.GetString(data);Commands.Add(command);
+            if(command=="AXREV")Emit("AXREV,300,"+(WrongRevision?3:Revision));
             else if(command=="AXCAP")Emit("AXCAP,300,20,50,100");
             else if(command=="AXSTREAM,0"){if(RejectAxes)Emit("ERR,AX,STOP");else{Axes=false;Emit("OK,"+command);}}
-            else if(command=="AXRATE,20"){Rate=20;Reference=false;Emit("OK,"+command);}
+            else if(command=="AXPAIR,0"){if(Revision!=2||Axes||RejectPair)Emit("ERR,AXPAIR,STATE");else{Paired=false;Emit("OK,"+command);}}
+            else if(command=="AXPAIR"){if(Revision!=2)Emit("ERR,AXPAIR,STATE");else Emit("AXPAIR,"+(Paired||WrongPairReadback?1:0));}
+            else if(command=="AXRATE,20"){Rate=20;Reference=false;Paired=false;Emit("OK,"+command);}
             else if(command=="AXREF,0"){Reference=false;Emit("OK,"+command);}
             else if(command=="STREAM,0"){Raw=false;Emit("OK,"+command);}
             else if(command=="AXSTREAM")Emit("AXSTREAM,"+(Axes?1:0));
@@ -49,7 +52,7 @@ static class BmdIntegration
             }
             else if(command=="D,T,1")Emit("T,1,2,3");
             else if(command=="D,T,0"||command=="D,T")Emit("T,2,2,3");
-            else if(command=="D,N")Emit("N,"+(100+id));
+            else if(command=="D,N"){NonceReads++;Emit("N,"+(100+id+(RebootOnFinalReadback&&NonceReads>=3?1000:0)));}
             else if(command=="D,A"||command.StartsWith("D,A,"))
             {
                 if(command!="D,A"){int token=int.Parse(command.Substring(4));if(token==0)Armed=false;else{AutoToken=token;Armed=true;Marks.Clear();}}
@@ -100,7 +103,8 @@ static class BmdIntegration
     public static async Task Run()
     {
         await FixedProfile();
-        await Fw300();
+        await Fw300(1);
+        await Fw300(2);
         var m=Research();var l=new TrackerConfig(1);var r=new TrackerConfig(2);
         Attach(m,l,r,230);
         await Legacy(m,l,r);
@@ -117,21 +121,49 @@ static class BmdIntegration
             typeof(BiofitBLEMonitor).GetField(side+"Bmd",Private).SetValue(m,new BiofitBmdLink(side=="left"?l:r));
         }
     }
-    static async Task Fw300()
+    static async Task Fw300(int revision)
     {
-        var m=new BiofitBLEMonitor();var l=new TrackerConfig(1);var r=new TrackerConfig(2){WrongRevision=true};Attach(m,l,r,300);
+        var m=new BiofitBLEMonitor();var l=new TrackerConfig(1){Revision=revision,Paired=revision==2};var r=new TrackerConfig(2){Revision=revision,Paired=revision==2,WrongRevision=true};Attach(m,l,r,300);
         var update=typeof(BiofitBLEMonitor).GetMethod("BmdAutoQuery",Private);
         update.Invoke(m,null);await Idle(m);
         Check(!m.FixedProfileReady&&m.BmdControlBlocked,"FW300 wrong AXREV blocked");
-        r.WrongRevision=false;r.RejectAxes=true;
+        Check(!l.Commands.Contains("AXSTREAM,0")&&!r.Commands.Contains("AXSTREAM,0"),"unknown revision blocked before configuration");
+        r.WrongRevision=false;r.Revision=revision==1?2:1;
+        typeof(BiofitBLEMonitor).GetField("nextProfileRetry",Private).SetValue(m,0d);
+        update.Invoke(m,null);await Idle(m);
+        Check(!m.FixedProfileReady&&m.BmdStatus.Contains("revisiones distintas")&&!l.Commands.Contains("AXSTREAM,0"),"mixed revisions blocked before configuration");
+        r.Revision=revision;r.RejectAxes=true;
         typeof(BiofitBLEMonitor).GetField("nextProfileRetry",Private).SetValue(m,0d);
         update.Invoke(m,null);await Idle(m);
         Check(!m.FixedProfileReady&&m.BmdControlBlocked,"FW300 stream stop failure blocked");
         r.RejectAxes=false;
+        if(revision==2)
+        {
+            r.RejectPair=true;
+            typeof(BiofitBLEMonitor).GetField("nextProfileRetry",Private).SetValue(m,0d);
+            update.Invoke(m,null);await Idle(m);
+            Check(!m.FixedProfileReady&&m.BmdControlBlocked,"pair disable rejected");
+            r.RejectPair=false;r.WrongPairReadback=true;
+            typeof(BiofitBLEMonitor).GetField("nextProfileRetry",Private).SetValue(m,0d);
+            update.Invoke(m,null);await Idle(m);
+            Check(!m.FixedProfileReady&&m.BmdControlBlocked,"pair ACK alone insufficient");
+            r.WrongPairReadback=false;l.NonceReads=r.NonceReads=0;r.RebootOnFinalReadback=true;
+            typeof(BiofitBLEMonitor).GetField("nextProfileRetry",Private).SetValue(m,0d);
+            update.Invoke(m,null);await Idle(m);
+            Check(!m.FixedProfileReady&&m.BmdControlBlocked&&m.BmdStatus.Contains("reinicio"),"reboot before final readback blocked");
+            r.RebootOnFinalReadback=false;l.NonceReads=r.NonceReads=0;
+        }
         typeof(BiofitBLEMonitor).GetField("nextProfileRetry",Private).SetValue(m,0d);
         update.Invoke(m,null);await Idle(m);
         Check(m.FixedProfileReady&&m.BmdControlBlocked&&m.CanStartCapture&&l.Active==15&&r.Active==15,"FW300 profile confirmed: diagnostic capture available, gameplay requires fresh status");
         Check(!l.Axes&&!r.Axes&&!l.Raw&&!r.Raw&&!l.Reference&&!r.Reference&&l.Rate==20&&r.Rate==20,"FW300 both streams disabled");
+        Check(m.ConfirmedFw300Revision==revision,"confirmed revision retained");
+        foreach(var foot in new[]{l,r})
+        {
+            Check(!foot.Commands.Contains("AXPAIR,1")&&!foot.Commands.Contains("AXSTREAM,1")&&!foot.Commands.Contains("AXMTU"),"DASH never starts AXPAIR or requires MTU");
+            if(revision==1)Check(!foot.Commands.Any(c=>c.StartsWith("AXPAIR")),"AXREV1 no unknown AXPAIR commands");
+            else Check(!foot.Paired&&foot.Commands.IndexOf("AXSTREAM,0")<foot.Commands.IndexOf("AXPAIR,0")&&foot.Commands.Contains("AXPAIR"),"AXREV2 pair OFF and readback after stream OFF");
+        }
         await Task.Delay(300);Sync(m);
         void Status(byte flagsL,byte flagsR)
         {
@@ -165,7 +197,7 @@ static class BmdIntegration
         Check(!m.FixedProfileReady&&m.BmdControlBlocked,"FW300 stale generation blocks immediately");
         right.GetType().GetField("firmwareVersion").SetValue(right,231);
         Check(!m.BmdFirmwareReady&&m.BmdControlBlocked,"mixed versions blocked");
-        Console.WriteLine("PASS FW300 AXREV1: exact revision, stream failure, bilateral readback, vertical-only CAL, diagnostic CSV, generation, mixed versions");
+        Console.WriteLine("PASS FW300 AXREV"+revision+": revision and pair negotiation, stream failure, bilateral readback, vertical-only CAL, diagnostic CSV, generation, mixed versions");
     }
     static async Task FixedProfile()
     {

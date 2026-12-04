@@ -1,3 +1,9 @@
+# BIOFIT DASH V6.8.1 — FW300 AXREV2/1
+
+Rama `feat/v681-fw300-axrev2`, base V6.8.0a `92823da` probada por el usuario. [Auditoría e integración](FW300_DASH_V681.md). Conserva BMD15, CAL vertical sin XYZ, CSV y detector bilateral. AXPAIR apagado en AXREV2; AXREV1 sigue compatible. Validación física AXREV2 pendiente. Leer AGENTS.md.
+
+---
+
 # BIOFIT DASH V6.8.0 candidata — compatibilidad FW300 AXREV1
 
 Rama `feat/v680-fw300-axrev1`, basada en V6.7.5 y el delta Base After Base e66a4ee. Ver [integración FW300]( FW300_DASH_V680.md ) y AGENTS.md. BMD15 bilateral, AXES/AXREF/RAW OFF, versiones iguales y verificación de revisión, perfil, reloj y estado. Validación física pendiente. No modifica los mapas ni el firmware.

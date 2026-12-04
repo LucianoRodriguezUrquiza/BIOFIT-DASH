@@ -179,28 +179,45 @@ public sealed class BiofitBmdLink
         }
         throw new TimeoutException("Sin respuesta CONFIG: "+command);
     }
-    // FW300 AXREV1: exact acknowledgements and independent readback of AX streams.
+    // FW300 AXREV1/2. Never enable AXES or require a larger MTU for DASH.
+    // AXPAIR exists only in revision 2; disable it while AXSTREAM is OFF.
     private async Task ExpectText(string command,string expected,CancellationToken token)
     {
         await Send(command,b=>Encoding.ASCII.GetString(b)==expected,token);
     }
-    public async Task<uint> ConfigureFw300Dash(CancellationToken token)
+    public async Task<int> GetFw300Revision(CancellationToken token)
     {
-        await ExpectText("AXREV","AXREV,300,1",token);
+        var b=await Send("AXREV",x=>x.Length<=20&&Encoding.ASCII.GetString(x).StartsWith("AXREV,",StringComparison.Ordinal),token);
+        string s=Encoding.ASCII.GetString(b);
+        if(s=="AXREV,300,1")return 1;
+        if(s=="AXREV,300,2")return 2;
+        throw new InvalidOperationException("FW300: AXREV no admitida: "+s);
+    }
+    private static void RequireFw300Revision(int revision)
+    {
+        if(revision!=1&&revision!=2)throw new ArgumentOutOfRangeException(nameof(revision));
+    }
+    public async Task<uint> ConfigureFw300Dash(int revision,CancellationToken token)
+    {
+        RequireFw300Revision(revision);
+        if(await GetFw300Revision(token)!=revision)throw new InvalidOperationException("FW300: AXREV cambio durante configuracion");
         await ExpectText("AXCAP","AXCAP,300,20,50,100",token);
         uint nonce=await GetNonce(token);
         await ExpectText("AXSTREAM,0","OK,AXSTREAM,0",token);
+        if(revision==2)await ExpectText("AXPAIR,0","OK,AXPAIR,0",token);
         await ExpectText("AXRATE,20","OK,AXRATE,20",token);
         await ExpectText("AXREF,0","OK,AXREF,0",token);
         await ExpectText("STREAM,0","OK,STREAM,0",token);
-        await VerifyFw300Dash(nonce,token);
+        await VerifyFw300Dash(revision,nonce,token);
         return nonce;
     }
-    public async Task VerifyFw300Dash(uint nonce,CancellationToken token)
+    public async Task VerifyFw300Dash(int revision,uint nonce,CancellationToken token)
     {
+        RequireFw300Revision(revision);
         await ExpectText("AXSTREAM","AXSTREAM,0",token);
         await ExpectText("AXRATE","AXRATE,20",token);
         await ExpectText("AXREF","AXREF,0",token);
+        if(revision==2)await ExpectText("AXPAIR","AXPAIR,0",token);
         if(await GetNonce(token)!=nonce)throw new InvalidOperationException("FW300: reinicio durante configuracion");
     }
     public async Task<uint> GetNonce(CancellationToken token)

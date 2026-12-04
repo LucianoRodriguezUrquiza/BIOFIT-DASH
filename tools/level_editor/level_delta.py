@@ -2,7 +2,7 @@
 """BIOFIT V6.4: delta exacto, local y publicación selectiva. Python 3.9+."""
 import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
-PUBLISH_BRANCHES={'main','niveles-mejorados','v6.5-desarrollo','feat/bmd-v231','feat/v67-campaign-playback-endurance','feat/v675-three-level-campaign','feat/v680-fw300-axrev1'}
+PUBLISH_BRANCHES={'main','niveles-mejorados','v6.5-desarrollo','feat/bmd-v231','feat/v67-campaign-playback-endurance','feat/v675-three-level-campaign','feat/v680-fw300-axrev1','feat/v681-fw300-axrev2'}
 ACTIVE_CAMPAIGN_SLOTS=(1,3,5)
 REPO='lucianorodriguezurquiza/biofit-dash'
 DEC=json.JSONDecoder()

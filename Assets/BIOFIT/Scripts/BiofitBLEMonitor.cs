@@ -620,7 +620,7 @@ public sealed partial class BiofitBLEMonitor : MonoBehaviour
         gAlignedEvents = alignedEvents;
         gNearMisses = jumpDetector.NearMisses;
         lastGameSummary = ""; SavedCapturePath = ""; selectedStoredSession=-1; ExportStatus="Exportacion no iniciada"; CaptureFileStatus = "Grabando";
-        if(UsesFw300) eventCapture.RecordDiagnostic(Time.realtimeSinceStartup,0,"FW300_CAPTURE controlBlocked="+BmdControlBlocked+" reason="+FixedProfileStatus);
+        if(UsesFw300) eventCapture.RecordDiagnostic(Time.realtimeSinceStartup,0,"FW300_CAPTURE controlBlocked="+BmdControlBlocked+" axrev="+ConfirmedFw300Revision+" reason="+FixedProfileStatus);
         eventCapture.RecordDiagnostic(Time.realtimeSinceStartup,1,left.readiness.Detail(MonotonicNow));
         eventCapture.RecordDiagnostic(Time.realtimeSinceStartup,2,right.readiness.Detail(MonotonicNow));
         foreach (Tracker tracker in new[] { left, right })

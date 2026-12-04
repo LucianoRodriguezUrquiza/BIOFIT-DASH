@@ -10,6 +10,7 @@ assert "feat/bmd-v231" in m.PUBLISH_BRANCHES
 assert "feat/unapproved" not in m.PUBLISH_BRANCHES
 assert "feat/v675-three-level-campaign" in m.PUBLISH_BRANCHES
 assert "feat/v680-fw300-axrev1" in m.PUBLISH_BRANCHES
+assert "feat/v681-fw300-axrev2" in m.PUBLISH_BRANCHES
 assert m.ACTIVE_CAMPAIGN_SLOTS == (1,3,5)
 with tempfile.TemporaryDirectory() as tmp:
     root=pathlib.Path(tmp)
